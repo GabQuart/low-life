@@ -1,0 +1,40 @@
+# Godot 4+ specific ignores
+.godot/
+.import/
+
+# Godot-specific defaults
+export.cfg
+export_presets.cfg
+
+# Imported translations (automatically generated from CSV files)
+*.translation
+
+# Mono / C# (se usado no futuro)
+.mono/
+data_*/
+mono_crash.*.json
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.tmp
+.vscode/
+.idea/
+
+# Builds / export
+builds/
+dist/
+*.pck
+*.exe
+*.x86_64
+*.app
+*.dmg
+*.zip
+!addons/**/*.zip
+
+# Logs e dumps
+*.log
+*.pid
+core
