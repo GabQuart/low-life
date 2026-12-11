@@ -1,0 +1,41 @@
+# Texto — normaliza fim de linha no repositório Godot
+* text=auto eol=lf
+
+*.gd text eol=lf
+*.cs text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.godot text eol=lf
+*.cfg text eol=lf
+*.import text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.svg text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sh text eol=lf
+
+# Binários / assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.glb binary
+*.gltf binary
+*.blend binary
+*.pck binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.zip binary
+
+# Godot import sidecars ficam no Git como texto
+*.uid text eol=lf

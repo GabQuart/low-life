@@ -1,0 +1,51 @@
+{
+  "interactions": [
+    {
+      "id": "eat",
+      "display_name": "Comer",
+      "duration_seconds": 2.5,
+      "need_effects": {
+        "hunger": 45.0
+      },
+      "object_tags": ["fridge", "food"]
+    },
+    {
+      "id": "sleep",
+      "display_name": "Dormir",
+      "duration_seconds": 4.0,
+      "need_effects": {
+        "energy": 60.0
+      },
+      "object_tags": ["bed"]
+    },
+    {
+      "id": "sit",
+      "display_name": "Sentar",
+      "duration_seconds": 2.0,
+      "need_effects": {
+        "energy": 15.0,
+        "fun": 5.0
+      },
+      "object_tags": ["sofa", "chair"]
+    },
+    {
+      "id": "watch_tv",
+      "display_name": "Assistir TV",
+      "duration_seconds": 3.0,
+      "need_effects": {
+        "fun": 35.0,
+        "social": 5.0
+      },
+      "object_tags": ["tv"]
+    },
+    {
+      "id": "wash",
+      "display_name": "Lavar as mãos",
+      "duration_seconds": 2.0,
+      "need_effects": {
+        "hygiene": 30.0
+      },
+      "object_tags": ["sink"]
+    }
+  ]
+}
