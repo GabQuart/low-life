@@ -1,18 +1,43 @@
 {
   "meta": {
-    "notes": "Offsets locais por prop para poses de uso/sentar/dormir. Y é altura do root do personagem (pés) no ponto de pose."
+    "notes": "seat_offset = ponto do quadril NA almofada, perto do encosto. seat_facing = direção do olhar (oposta ao encosto). sit_forward_bias ≈ 0 (profundidade vem do seat_offset). sleep_offset = costas no colchão."
   },
   "sofa": {
-    "seat_offset": [0.0, 0.42, -0.15],
+    "seat_offset": [0.0, 0.45, 0.18],
     "seat_facing": [0.0, 0.0, -1.0],
     "sit_visual_offset": [0.0, 0.0, 0.0],
-    "interaction_offset": [0.0, 0.0, -1.15]
+    "sit_forward_bias": 0.0,
+    "sit_seat_embed": -0.01,
+    "interaction_offset": [0.0, 0.0, -1.2],
+    "notes": "Encosto em +Z (~0.35). Quadril em z=0.18 (almofada, costas no encosto). Frente do assento ~-0.4."
+  },
+  "chair": {
+    "seat_offset": [0.0, 0.48, 0.14],
+    "seat_facing": [0.0, 0.0, -1.0],
+    "sit_visual_offset": [0.0, 0.0, 0.0],
+    "sit_forward_bias": 0.0,
+    "sit_seat_embed": -0.01,
+    "interaction_offset": [0.0, 0.0, -0.9],
+    "notes": "Encosto em +Z (~0.24). Quadril perto do encosto."
+  },
+  "table": {
+    "seat_offset": [0.0, 0.48, 0.78],
+    "seat_facing": [0.0, 0.0, -1.0],
+    "sit_visual_offset": [0.0, 0.0, 0.0],
+    "sit_forward_bias": 0.0,
+    "sit_seat_embed": -0.01,
+    "interaction_offset": [0.0, 0.0, 1.4],
+    "notes": "Banco em +Z (~0.7); seat_offset no meio-trás do banco; seat_facing −Z olha a mesa."
   },
   "bed": {
-    "sleep_offset": [0.0, 0.72, 0.05],
-    "sleep_along": [1.0, 0.0, 0.0],
-    "lie_visual_offset": [0.0, 0.05, 0.0],
-    "lie_pitch_degrees": -78.0,
+    "sleep_offset": [0.0, 0.56, 0.15],
+    "sleep_along": [0.0, 0.0, -1.0],
+    "sleep_head_dir": [0.0, 0.0, -1.0],
+    "lie_mode": "back",
+    "lie_pitch_degrees": 90.0,
+    "lie_roll_degrees": 0.0,
+    "lie_visual_offset": [0.0, 0.0, 0.0],
+    "lie_body_embed": -0.02,
     "interaction_offset": [0.0, 0.0, 1.25]
   },
   "fridge": {

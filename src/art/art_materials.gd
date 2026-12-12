@@ -53,10 +53,11 @@ static func textured(
 	return mat
 
 
-static func face_card() -> ShaderMaterial:
+static func face_card(closed_eyes: bool = false) -> ShaderMaterial:
 	## Rosto nearest; contorno já vem pintado na textura (evita hull no retângulo do quad).
 	var skin := ArtPalette.color("character", "skin", Color("F0C9A0"))
-	return textured(skin, "face_neutral", 1.0, false, -1.0, false)
+	var kind := "face_closed" if closed_eyes else "face_neutral"
+	return textured(skin, kind, 1.0, false, -1.0, false)
 
 
 static func outline(width: float = -1.0) -> ShaderMaterial:

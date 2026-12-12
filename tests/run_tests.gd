@@ -38,6 +38,10 @@ func _run() -> void:
 		["ArtPalette", load("res://tests/test_art_palette.gd"), "sync", false],
 		["GameClockConfig", load("res://tests/test_game_clock_config.gd"), "sync", true],
 		["SocialSystem", load("res://tests/test_social_system.gd"), "sync", true],
+		["ProceduralSit", load("res://tests/test_procedural_sit.gd"), "sync", false],
+		["ProceduralLie", load("res://tests/test_procedural_lie.gd"), "sync", false],
+		["SitHipHeight", load("res://tests/test_sit_hip_height.gd"), "async", true],
+		["GltfGround", load("res://tests/test_gltf_ground.gd"), "async", true],
 	]
 
 	var total_passed := 0

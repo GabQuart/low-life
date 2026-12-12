@@ -91,19 +91,21 @@ func _run() -> void:
 		var sitter: Node = npcs[0]
 		if sitter.has_method("play_action_anim"):
 			sitter.call("play_action_anim", &"sit", sofa)
-		await process_frame
-		await process_frame
+		## Transição de sentar (~0.55s) + margem.
+		for _si in 40:
+			await process_frame
 		var seat_y := 0.42
 		if sofa.has_meta("seat_offset"):
 			var off: Vector3 = sofa.get_meta("seat_offset")
 			seat_y = (sofa.global_transform * off).y
 		var py: float = (sitter as Node3D).global_position.y
-		if py < seat_y - 0.12 or py > seat_y + 0.2:
+		## Root ~ hip_height abaixo do assento (quadril no cushion).
+		if py < 0.02 or py > seat_y - 0.08:
 			failed += 1
-			messages.append("FAIL: sit Y=%.3f fora do assento (seat_y=%.3f)" % [py, seat_y])
+			messages.append("FAIL: sit root Y=%.3f (esperado seat-hips, seat=%.3f)" % [py, seat_y])
 		else:
-			messages.append("ok sit Y=%.3f ~ seat_y=%.3f" % [py, seat_y])
-		if py < 0.25:
+			messages.append("ok sit root Y=%.3f (seat=%.3f)" % [py, seat_y])
+		if py < 0.02:
 			failed += 1
 			messages.append("FAIL: sit ainda no chão (Y=%.3f) — atravessa o sofá" % py)
 
@@ -111,13 +113,21 @@ func _run() -> void:
 		var bed: Node3D = _find_by_name(main, "Cama") as Node3D
 		if bed and sitter.has_method("play_action_anim"):
 			sitter.call("play_action_anim", &"sleep", bed)
-			await process_frame
+			for _si in 20:
+				await process_frame
 			var by: float = (sitter as Node3D).global_position.y
-			if by < 0.55:
+			var br: Node3D = sitter.get_node_or_null("BodyAnchor") as Node3D
+			var pitch := br.rotation_degrees.x if br else 0.0
+			if by < 0.4:
 				failed += 1
 				messages.append("FAIL: sleep Y=%.3f baixo demais (atravessa colchão)" % by)
 			else:
 				messages.append("ok sleep Y=%.3f" % by)
+			if absf(absf(pitch) - 90.0) > 20.0:
+				failed += 1
+				messages.append("FAIL: sleep pitch=%.1f (esperado ~±90 deitado)" % pitch)
+			else:
+				messages.append("ok sleep pitch=%.1f" % pitch)
 
 		## Comer: só confere facing para a geladeira
 		var fridge: Node3D = _find_by_name(main, "Geladeira") as Node3D

@@ -113,6 +113,10 @@ func cancel_queue_index(index: int) -> void:
 			_has_move_target = false
 			_approach_time = 0.0
 			_decay_paused = false
+			## Cancela ação elevada (sit/sleep) sem deixar o body flutuando.
+			if body and body.has_method("stop_action_anim"):
+				body.stop_action_anim()
+			_snap_body_to_floor()
 
 
 func cancel_middle_action() -> void:
@@ -235,20 +239,53 @@ func _finish_current_action() -> void:
 		body.stop_action_anim()
 	elif body and body.has_method("play_busy"):
 		body.play_busy(false)
+	_snap_body_to_floor()
 	## Conversas: efeitos de necessidade vêm do SocialDirector (tópico + outcome).
 	if action != null and action.interaction != null and not action.is_social():
 		needs.apply_effects(action.interaction.need_effects)
 	queue.complete_current()
 
 
+func _snap_body_to_floor() -> void:
+	if body == null:
+		return
+	var pos := body.global_position
+	if absf(pos.y) > 0.001:
+		pos.y = 0.0
+		body.global_position = pos
+	if body.has_method("snap_feet_to_floor"):
+		body.call("snap_feet_to_floor", 0.0)
+
+
+func _body_in_elevated_pose() -> bool:
+	## Sit/sleep elevam Y; não forçar chão enquanto a pose/animação de ação está ativa.
+	if _executing:
+		return true
+	if body == null:
+		return false
+	if bool(body.get("_busy")):
+		return true
+	var anim = body.get("animator")
+	if anim != null and (bool(anim.get("_posed")) or bool(anim.get("_using_skeleton_pose"))):
+		return true
+	return false
+
+
 func _update_movement(_delta: float) -> void:
-	if not _has_move_target or body == null:
-		if body:
-			body.velocity.x = 0.0
-			body.velocity.z = 0.0
-			body.move_and_slide()
-			if body.has_method("set_moving"):
-				body.set_moving(false)
+	if body == null:
+		return
+	## Fora de sit/sleep, Y fica no chão — evita flutuar se a pose não resetou.
+	if not _body_in_elevated_pose() and absf(body.global_position.y) > 0.001:
+		var grounded := body.global_position
+		grounded.y = 0.0
+		body.global_position = grounded
+
+	if not _has_move_target:
+		body.velocity.x = 0.0
+		body.velocity.z = 0.0
+		body.move_and_slide()
+		if body.has_method("set_moving"):
+			body.set_moving(false)
 		return
 
 	var pos := body.global_position

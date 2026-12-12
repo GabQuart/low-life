@@ -20,6 +20,8 @@ static func build(parent: Node3D) -> Dictionary:
 	objects.append(_make_sofa(room, Vector3(-0.2, 0.0, 2.6), poses.get("sofa", {})))
 	objects.append(_make_tv(room, Vector3(-0.2, 0.0, -2.8), poses.get("tv", {})))
 	objects.append(_make_sink(room, Vector3(3.2, 0.0, 2.4), poses.get("sink", {})))
+	objects.append(_make_chair(room, Vector3(-2.4, 0.0, 0.6), poses.get("chair", {})))
+	objects.append(_make_table(room, Vector3(-2.4, 0.0, -0.5), poses.get("table", {})))
 
 	return {"room": room, "objects": objects, "prop_poses": poses}
 
@@ -190,6 +192,70 @@ static func _make_tv(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> I
 	obj.add_child(screen)
 	PrimitiveFactory.add_box_collision(obj, Vector3(1.2, 1.2, 0.5), Vector3(0.0, 0.6, 0.0))
 	_add_highlight(obj, Vector3(1.25, 1.25, 0.55), Vector3(0.0, 0.6, 0.0))
+	return obj
+
+
+static func _make_chair(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> InteractableObject:
+	var obj := _base_object("Cadeira", PackedStringArray(["chair"]), Vector3(0.0, 0.0, -0.85))
+	obj.position = pos
+	room.add_child(obj)
+	obj.apply_pose_config(pose_cfg)
+	var seat := PrimitiveFactory.make_box_mesh(
+		Vector3(0.55, 0.08, 0.55),
+		ArtPalette.color("furniture", "sofa", Color("4A7A9A")),
+		"fabric",
+		2.0
+	)
+	seat.position = Vector3(0.0, 0.48, 0.0)
+	obj.add_child(seat)
+	var back := PrimitiveFactory.make_box_mesh(
+		Vector3(0.55, 0.55, 0.08),
+		ArtPalette.color("furniture", "sofa_dark", Color("3A5A7A")),
+		"fabric",
+		2.0
+	)
+	back.position = Vector3(0.0, 0.78, 0.24)
+	obj.add_child(back)
+	var leg_c := ArtPalette.color("furniture", "wood", Color("8B6914"))
+	for xz in [Vector2(-0.2, -0.2), Vector2(0.2, -0.2), Vector2(-0.2, 0.2), Vector2(0.2, 0.2)]:
+		var leg := PrimitiveFactory.make_box_mesh(Vector3(0.06, 0.46, 0.06), leg_c, "wood", 1.0)
+		leg.position = Vector3(xz.x, 0.23, xz.y)
+		obj.add_child(leg)
+	PrimitiveFactory.add_box_collision(obj, Vector3(0.55, 0.9, 0.55), Vector3(0.0, 0.45, 0.0))
+	_add_highlight(obj, Vector3(0.6, 0.95, 0.6), Vector3(0.0, 0.45, 0.0))
+	return obj
+
+
+static func _make_table(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> InteractableObject:
+	## Mesa + assento embutido (tags table/desk → sit_eat). seat_offset na cadeira +Z.
+	var obj := _base_object("Mesa", PackedStringArray(["table", "desk", "chair"]), Vector3(0.0, 0.0, 1.15))
+	obj.position = pos
+	room.add_child(obj)
+	obj.apply_pose_config(pose_cfg)
+	var top := PrimitiveFactory.make_box_mesh(
+		Vector3(1.2, 0.08, 0.7),
+		ArtPalette.color("furniture", "wood", Color("8B6914")),
+		"wood",
+		2.0
+	)
+	top.position = Vector3(0.0, 0.72, 0.0)
+	obj.add_child(top)
+	var leg_c := ArtPalette.color("furniture", "wood", Color("8B6914"))
+	for xz in [Vector2(-0.5, -0.28), Vector2(0.5, -0.28), Vector2(-0.5, 0.28), Vector2(0.5, 0.28)]:
+		var leg := PrimitiveFactory.make_box_mesh(Vector3(0.07, 0.7, 0.07), leg_c, "wood", 1.0)
+		leg.position = Vector3(xz.x, 0.35, xz.y)
+		obj.add_child(leg)
+	## Banco/assento na frente da mesa (+Z).
+	var seat := PrimitiveFactory.make_box_mesh(
+		Vector3(0.9, 0.08, 0.35),
+		ArtPalette.color("furniture", "sofa", Color("4A7A9A")),
+		"fabric",
+		2.0
+	)
+	seat.position = Vector3(0.0, 0.48, 0.7)
+	obj.add_child(seat)
+	PrimitiveFactory.add_box_collision(obj, Vector3(1.2, 0.8, 1.2), Vector3(0.0, 0.4, 0.2))
+	_add_highlight(obj, Vector3(1.25, 0.9, 1.3), Vector3(0.0, 0.4, 0.2))
 	return obj
 
 
