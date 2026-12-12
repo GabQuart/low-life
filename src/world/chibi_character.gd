@@ -87,6 +87,13 @@ func get_face_forward() -> Vector3:
 	return (global_transform.basis * FACE_FORWARD).normalized()
 
 
+## Troca o decal facial para olhos fechados (dormir). No-op se SlotFace ausente.
+func set_sleeping_face(enabled: bool) -> void:
+	if _slot_face == null:
+		return
+	_slot_face.material_override = ArtMaterials.face_card(enabled)
+
+
 func get_slot(slot_name: String) -> MeshInstance3D:
 	match slot_name:
 		SLOT_SKIN:
@@ -177,8 +184,9 @@ func _apply_full_body() -> void:
 
 	var gltf_player := _find_animation_player(_full_body_instance)
 	if animator:
-		animator._pose_visual = body_root
 		animator.setup(self, visual_root, gltf_player)
+		## setup() aponta _pose_visual para Visual; glTF usa BodyAnchor.
+		animator._pose_visual = body_root
 
 	## Ancora pés no chão após Idle inicial (AABB ou ground_y_offset do JSON).
 	var ground_offset := float(body_def.get("ground_y_offset", NAN))

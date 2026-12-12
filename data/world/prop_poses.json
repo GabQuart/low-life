@@ -1,18 +1,41 @@
 {
   "meta": {
-    "notes": "seat_offset = ponto do assento (quadril). O animator coloca o root ~hip_height abaixo para a pose procedural de sentar."
+    "notes": "seat_offset = superfície do assento (Hips). sleep_offset = superfície do colchão (costas). lie_mode back|side."
   },
   "sofa": {
-    "seat_offset": [0.0, 0.42, -0.15],
+    "seat_offset": [0.0, 0.45, -0.32],
     "seat_facing": [0.0, 0.0, -1.0],
-    "sit_visual_offset": [0.0, 0.0, 0.02],
+    "sit_visual_offset": [0.0, 0.0, 0.0],
+    "sit_forward_bias": 0.22,
+    "sit_seat_embed": -0.01,
     "interaction_offset": [0.0, 0.0, -1.15]
   },
+  "chair": {
+    "seat_offset": [0.0, 0.48, -0.05],
+    "seat_facing": [0.0, 0.0, -1.0],
+    "sit_visual_offset": [0.0, 0.0, 0.0],
+    "sit_forward_bias": 0.12,
+    "sit_seat_embed": -0.01,
+    "interaction_offset": [0.0, 0.0, -0.85]
+  },
+  "table": {
+    "seat_offset": [0.0, 0.48, 0.7],
+    "seat_facing": [0.0, 0.0, 1.0],
+    "sit_visual_offset": [0.0, 0.0, 0.0],
+    "sit_forward_bias": 0.08,
+    "sit_seat_embed": -0.01,
+    "interaction_offset": [0.0, 0.0, 1.15],
+    "notes": "Assento na cadeira acoplada à mesa (frente +Z). Tags table → sit_eat."
+  },
   "bed": {
-    "sleep_offset": [0.0, 0.72, 0.05],
-    "sleep_along": [1.0, 0.0, 0.0],
-    "lie_visual_offset": [0.0, 0.05, 0.0],
-    "lie_pitch_degrees": -78.0,
+    "sleep_offset": [0.0, 0.56, 0.15],
+    "sleep_along": [0.0, 0.0, -1.0],
+    "sleep_head_dir": [0.0, 0.0, -1.0],
+    "lie_mode": "back",
+    "lie_pitch_degrees": 90.0,
+    "lie_roll_degrees": 0.0,
+    "lie_visual_offset": [0.0, 0.0, 0.0],
+    "lie_body_embed": -0.02,
     "interaction_offset": [0.0, 0.0, 1.25]
   },
   "fridge": {

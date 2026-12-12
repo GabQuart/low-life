@@ -16,11 +16,13 @@
       "notes": "Geladeira em pé. Para mesa use skeleton_pose sit_eat."
     },
     "sleep": {
-      "animation": "Idle",
+      "animation": "procedural_lie",
       "fallback_animation": "sleep",
       "pose": "lie_bed",
+      "skeleton_pose": "lie_bed",
       "face_target": false,
-      "awaits_dedicated_clip": true
+      "awaits_dedicated_clip": false,
+      "notes": "Pose procedural deitar (BodyAnchor pitch + ossos); lie_side via prop lie_mode."
     },
     "sit": {
       "animation": "procedural_sit",
@@ -56,7 +58,9 @@
   "skeleton_poses": {
     "sit_sofa": "data/animations/procedural_poses.json#sit_sofa",
     "sit_chair": "data/animations/procedural_poses.json#sit_chair",
-    "sit_eat": "data/animations/procedural_poses.json#sit_eat"
+    "sit_eat": "data/animations/procedural_poses.json#sit_eat",
+    "lie_bed": "data/animations/procedural_poses.json#lie_bed",
+    "lie_side": "data/animations/procedural_poses.json#lie_side"
   },
-  "notes": "Sit usa ProceduralSkeletonPose (ossos do glTF). Clips Idle/Walk/Run/Wave vêm do glTF."
+  "notes": "Sit/sleep usam ProceduralSkeletonPose. Clips Idle/Walk/Run/Wave vêm do glTF."
 }

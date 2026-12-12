@@ -11,10 +11,16 @@ extends StaticBody3D
 @export var sleep_offset: Vector3 = Vector3(0.0, 0.52, 0.05)
 @export var seat_facing: Vector3 = Vector3(0.0, 0.0, -1.0)
 @export var sleep_along: Vector3 = Vector3(1.0, 0.0, 0.0)
-@export var sit_visual_offset: Vector3 = Vector3(0.0, -0.04, 0.02)
+@export var sit_visual_offset: Vector3 = Vector3(0.0, 0.0, 0.0)
 @export var lie_visual_offset: Vector3 = Vector3(0.0, 0.12, 0.0)
 @export var lie_pitch_degrees: float = -86.0
 @export var stand_facing: Vector3 = Vector3(0.0, 0.0, 1.0)
+@export var sit_forward_bias: float = 0.18
+@export var sit_seat_embed: float = -0.015
+@export var lie_mode: String = "back"
+@export var lie_roll_degrees: float = 0.0
+@export var lie_body_embed: float = -0.02
+@export var sleep_head_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 var highlight: MeshInstance3D
 
@@ -46,6 +52,18 @@ func apply_pose_config(cfg: Dictionary) -> void:
 		lie_pitch_degrees = float(cfg["lie_pitch_degrees"])
 	if cfg.has("stand_facing"):
 		stand_facing = _vec3(cfg["stand_facing"], stand_facing)
+	if cfg.has("sit_forward_bias"):
+		sit_forward_bias = float(cfg["sit_forward_bias"])
+	if cfg.has("sit_seat_embed"):
+		sit_seat_embed = float(cfg["sit_seat_embed"])
+	if cfg.has("lie_mode"):
+		lie_mode = str(cfg["lie_mode"])
+	if cfg.has("lie_roll_degrees"):
+		lie_roll_degrees = float(cfg["lie_roll_degrees"])
+	if cfg.has("lie_body_embed"):
+		lie_body_embed = float(cfg["lie_body_embed"])
+	if cfg.has("sleep_head_dir"):
+		sleep_head_dir = _vec3(cfg["sleep_head_dir"], sleep_head_dir)
 	if cfg.has("interaction_offset"):
 		interaction_offset = _vec3(cfg["interaction_offset"], interaction_offset)
 	if cfg.has("use_offset"):
@@ -63,6 +81,12 @@ func _sync_pose_meta() -> void:
 	set_meta("lie_visual_offset", lie_visual_offset)
 	set_meta("lie_pitch_degrees", lie_pitch_degrees)
 	set_meta("stand_facing", stand_facing)
+	set_meta("sit_forward_bias", sit_forward_bias)
+	set_meta("sit_seat_embed", sit_seat_embed)
+	set_meta("lie_mode", lie_mode)
+	set_meta("lie_roll_degrees", lie_roll_degrees)
+	set_meta("lie_body_embed", lie_body_embed)
+	set_meta("sleep_head_dir", sleep_head_dir)
 
 
 static func _vec3(value: Variant, fallback: Vector3) -> Vector3:

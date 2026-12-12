@@ -26,6 +26,8 @@ static func get_texture(kind: String) -> ImageTexture:
 			img = _bake_metal()
 		"face_neutral":
 			img = _bake_face_neutral()
+		"face_closed":
+			img = _bake_face_closed()
 		_:
 			img = Image.create(8, 8, false, Image.FORMAT_RGBA8)
 			img.fill(Color.MAGENTA)
@@ -178,6 +180,30 @@ static func _bake_face_neutral() -> Image:
 			var edge := x == 29 or x == 35 or y == 51
 			img.set_pixel(x, y, mouth if edge else mouth.lightened(0.25))
 
+	return img
+
+
+static func _bake_face_closed() -> Image:
+	## Mesmo rosto com olhos fechados (linha) — usado ao dormir.
+	var size := 64
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var skin := ArtPalette.color("character", "skin", Color("F0C9A0"))
+	var outline := ArtPalette.color("character", "eye_outline", Color("1A1410"))
+	var blush := ArtPalette.color("character", "blush", Color("E88A8A"))
+	var mouth := ArtPalette.color("character", "mouth", Color("5A3030"))
+	_fill_ellipse(img, 32, 34, 26, 28, skin)
+	## Cílios / olhos fechados.
+	for i in 9:
+		img.set_pixel(16 + i, 28, outline)
+		img.set_pixel(16 + i, 29, outline.lightened(0.1))
+		img.set_pixel(39 + i, 28, outline)
+		img.set_pixel(39 + i, 29, outline.lightened(0.1))
+	for i in 5:
+		img.set_pixel(14 + i, 42, blush)
+		img.set_pixel(45 + i, 42, blush)
+	for x in range(28, 37):
+		img.set_pixel(x, 48, mouth)
 	return img
 
 
