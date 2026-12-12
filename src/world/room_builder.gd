@@ -89,6 +89,7 @@ static func _make_fridge(room: Node3D, pos: Vector3) -> InteractableObject:
 
 static func _make_bed(room: Node3D, pos: Vector3) -> InteractableObject:
 	var obj := _base_object("Cama", PackedStringArray(["bed"]), Vector3(0.0, 0.0, 1.2))
+	obj.sleep_offset = Vector3(0.0, 0.55, 0.0)
 	obj.position = pos
 	room.add_child(obj)
 	var frame := PrimitiveFactory.make_box_mesh(
@@ -122,6 +123,7 @@ static func _make_bed(room: Node3D, pos: Vector3) -> InteractableObject:
 
 static func _make_sofa(room: Node3D, pos: Vector3) -> InteractableObject:
 	var obj := _base_object("Sofá", PackedStringArray(["sofa", "chair"]), Vector3(0.0, 0.0, -1.0))
+	obj.seat_offset = Vector3(0.0, 0.4, -0.1)
 	obj.position = pos
 	room.add_child(obj)
 	var seat := PrimitiveFactory.make_box_mesh(

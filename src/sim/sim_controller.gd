@@ -191,7 +191,9 @@ func _begin_interaction(action: QueuedAction) -> void:
 	_approach_time = 0.0
 	_decay_paused = true
 	_action_timer = maxf(action.interaction.duration_seconds, 0.1)
-	if body and body.has_method("play_busy"):
+	if body and body.has_method("play_action_anim") and action.interaction != null:
+		body.play_action_anim(action.interaction.id, action.target)
+	elif body and body.has_method("play_busy"):
 		body.play_busy(true)
 
 
@@ -201,7 +203,9 @@ func _finish_current_action() -> void:
 	_action_timer = 0.0
 	_decay_paused = false
 	_approach_time = 0.0
-	if body and body.has_method("play_busy"):
+	if body and body.has_method("stop_action_anim"):
+		body.stop_action_anim()
+	elif body and body.has_method("play_busy"):
 		body.play_busy(false)
 	if action != null and action.interaction != null:
 		needs.apply_effects(action.interaction.need_effects)

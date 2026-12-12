@@ -1,0 +1,11 @@
+{
+  "id": "eyes_asset_test_wide",
+  "display_name": "Test Wide",
+  "slot": "eyes",
+  "tags": ["test", "wide"],
+  "default_color": "#001122",
+  "radius": 0.06,
+  "spacing": 0.14,
+  "height": 0.9,
+  "forward": 0.22
+}

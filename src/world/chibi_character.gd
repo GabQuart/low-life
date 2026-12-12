@@ -16,13 +16,16 @@ const SLOT_FACE := "SlotFace"
 const FACE_FORWARD := Vector3(0.0, 0.0, -1.0)
 
 var visual_root: Node3D
+var body_root: Node3D
 var appearance: CharacterAppearance = CharacterAppearance.new()
 ## Últimos params expostos para arte/shaders futuros.
 var art_params: Dictionary = {}
+var animator: CharacterAnimator
 
-var _bob_time: float = 0.0
 var _moving: bool = false
 var _busy: bool = false
+var _full_body_instance: Node3D
+var _primitives_visible: bool = true
 
 var _slot_skin: MeshInstance3D
 var _slot_hair: MeshInstance3D
@@ -45,28 +48,38 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position = Vector3(0.0, 0.55, 0.0)
 	add_child(shape)
+	animator = CharacterAnimator.new()
+	animator.name = "CharacterAnimator"
+	add_child(animator)
+	animator.setup(self, visual_root)
 	apply_appearance(appearance)
-
-
-func _process(delta: float) -> void:
-	if visual_root == null:
-		return
-	if _busy:
-		visual_root.position.y = 0.02 + sin(_bob_time * 8.0) * 0.02
-		_bob_time += delta
-	elif _moving:
-		visual_root.position.y = sin(_bob_time * 10.0) * 0.04
-		_bob_time += delta
-	else:
-		visual_root.position.y = lerpf(visual_root.position.y, 0.0, delta * 8.0)
 
 
 func set_moving(value: bool) -> void:
 	_moving = value
+	if animator == null or _busy:
+		return
+	if value:
+		animator.play_walk()
+	else:
+		animator.play_idle()
 
 
 func play_busy(value: bool) -> void:
 	_busy = value
+	## Animações de ação são disparadas pelo SimController via play_action_anim.
+
+
+func play_action_anim(action_id: StringName, target: Node3D = null) -> void:
+	_busy = true
+	if animator:
+		animator.play_action(action_id, target)
+
+
+func stop_action_anim() -> void:
+	_busy = false
+	if animator:
+		animator.stop_action()
 
 
 ## Direção para onde o rosto aponta, em mundo (deve alinhar com a velocidade ao andar).
@@ -100,16 +113,104 @@ func apply_appearance(app: CharacterAppearance) -> void:
 	art_params = app.to_art_params()
 	if visual_root == null:
 		return
-	_apply_skin()
-	_apply_outfit()
-	_rebuild_hair()
-	_rebuild_eyes()
+	if appearance.uses_full_body():
+		_apply_full_body()
+	else:
+		_clear_full_body()
+		_set_primitives_visible(true)
+		_apply_skin()
+		_apply_outfit()
+		_rebuild_hair()
+		_rebuild_eyes()
+		if animator:
+			animator.setup(self, visual_root, null)
+
+
+func _apply_full_body() -> void:
+	var body_def: Dictionary = {}
+	if DataRegistry != null:
+		body_def = DataRegistry.get_body(appearance.body_id)
+	var mesh_path := str(body_def.get("mesh_path", ""))
+	if mesh_path.is_empty() or not (FileAccess.file_exists(mesh_path) or ResourceLoader.exists(mesh_path)):
+		## Fallback para primitivas se o glTF não carregar.
+		_clear_full_body()
+		_set_primitives_visible(true)
+		_apply_skin()
+		_apply_outfit()
+		_rebuild_hair()
+		_rebuild_eyes()
+		if animator:
+			animator.setup(self, visual_root, null)
+		return
+
+	_set_primitives_visible(false)
+	if _full_body_instance != null:
+		_full_body_instance.queue_free()
+		_full_body_instance = null
+
+	var packed: PackedScene = load(mesh_path) as PackedScene
+	if packed == null:
+		_set_primitives_visible(true)
+		return
+	_full_body_instance = packed.instantiate() as Node3D
+	if _full_body_instance == null:
+		_set_primitives_visible(true)
+		return
+	_full_body_instance.name = "BodyRoot"
+	if body_root == null:
+		body_root = Node3D.new()
+		body_root.name = "BodyAnchor"
+		add_child(body_root)
+	body_root.add_child(_full_body_instance)
+
+	var scale_v := appearance.body_scale
+	if is_equal_approx(scale_v, 1.0):
+		scale_v = float(body_def.get("default_scale", 0.55))
+	body_root.scale = Vector3.ONE * scale_v
+	body_root.rotation_degrees.y = float(body_def.get("facing_yaw_degrees", 0.0))
+	## Tint fica em dados/art_params — não altera materiais/atlas (PR de arte).
+	body_root.set_meta("body_tint", appearance.body_tint)
+	art_params["body_tint"] = appearance.body_tint
+
+	var gltf_player := _find_animation_player(_full_body_instance)
+	if animator:
+		animator._pose_visual = body_root
+		animator.setup(self, visual_root, gltf_player)
+
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found:
+			return found
+	return null
+
+
+func _clear_full_body() -> void:
+	if _full_body_instance != null:
+		_full_body_instance.queue_free()
+		_full_body_instance = null
+	if body_root:
+		body_root.scale = Vector3.ONE
+		body_root.rotation = Vector3.ZERO
+
+
+func _set_primitives_visible(visible: bool) -> void:
+	_primitives_visible = visible
+	if visual_root:
+		visual_root.visible = visible
 
 
 func _build_visual() -> void:
 	visual_root = Node3D.new()
 	visual_root.name = "Visual"
 	add_child(visual_root)
+
+	body_root = Node3D.new()
+	body_root.name = "BodyAnchor"
+	add_child(body_root)
 
 	var pants := ArtPalette.color("character", "pants")
 	var shirt := ArtPalette.color("character", "shirt")
