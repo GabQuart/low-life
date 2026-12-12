@@ -64,17 +64,27 @@ func _run() -> void:
 			messages.append("FAIL: %s ausente" % item["name"])
 			continue
 		await _reset_npc(npc)
+		## Parte de frente do móvel (como após approach) para exercitar a transição.
+		if prop.has_method("get_interaction_point"):
+			(npc as Node3D).global_position = prop.call("get_interaction_point")
+			(npc as Node3D).global_position.y = 0.0
 		npc.call("play_action_anim", &"sit", prop)
-		for _k in 28:
+		for _k in 50:
 			await process_frame
 		var seat := _seat_world(prop)
-		var hips := _hips_y(npc)
-		var dy := hips - seat.y
+		var hips_pos := _hips_pos(npc)
+		var dy := hips_pos.y - seat.y
+		var d_xz := Vector2(hips_pos.x - seat.x, hips_pos.z - seat.z).length()
 		if absf(dy) <= 0.12:
-			messages.append("ok %s hipsΔ=%.3f" % [item["name"], dy])
+			messages.append("ok %s hipsΔy=%.3f" % [item["name"], dy])
 		else:
 			failed += 1
-			messages.append("FAIL: %s hipsΔ=%.3f (afundado/flutuando)" % [item["name"], dy])
+			messages.append("FAIL: %s hipsΔy=%.3f (afundado/flutuando)" % [item["name"], dy])
+		if d_xz <= 0.14:
+			messages.append("ok %s hipsΔxz=%.3f" % [item["name"], d_xz])
+		else:
+			failed += 1
+			messages.append("FAIL: %s hips fora do assento xzΔ=%.3f" % [item["name"], d_xz])
 		## AABB do tronco não deve ficar todo abaixo do assento.
 		if npc.has_method("compute_mesh_aabb"):
 			var aabb: AABB = npc.call("compute_mesh_aabb")
@@ -86,10 +96,19 @@ func _run() -> void:
 				messages.append("ok %s corpo visível mid=%.3f" % [item["name"], mid])
 		if not shots_dir.is_empty() and DisplayServer.get_name() != "headless":
 			_hide_prop_highlights(main)
-			var focus: Vector3 = (npc as Node3D).global_position + Vector3(0, 0.55, 0)
-			## side ≈ perfil; front ≈ ¾ (yaws que mantêm a câmera dentro do cômodo).
-			await _shot(main, shots_dir.path_join("%s_side.png" % item["prefix"]), 4.8, 3.0, 0.35, focus)
-			await _shot(main, shots_dir.path_join("%s_front.png" % item["prefix"]), 5.0, 2.2, 0.42, focus)
+			var focus: Vector3 = seat + Vector3(0.0, 0.4, 0.0)
+			## Orbit yaw: 0 = +Z, π/2 = +X. Escolhe ângulos que mantêm a câmera dentro do cômodo.
+			var cams := _sit_camera_angles(prop, focus)
+			await _shot(main, shots_dir.path_join("%s_side.png" % item["prefix"]), cams["side_dist"], cams["side_yaw"], 0.4, focus)
+			await _shot(main, shots_dir.path_join("%s_front.png" % item["prefix"]), cams["front_dist"], cams["front_yaw"], 0.42, focus)
+			await _shot(
+				main,
+				shots_dir.path_join("%s_three_quarter.png" % item["prefix"]),
+				cams["tq_dist"],
+				cams["tq_yaw"],
+				0.5,
+				focus
+			)
 
 	## —— Deitar na cama ——
 	var bed: Node3D = _find(main, "Cama") as Node3D
@@ -242,10 +261,14 @@ func _sleep_world(prop: Node3D) -> Vector3:
 
 
 func _hips_y(npc: Node) -> float:
+	return _hips_pos(npc).y
+
+
+func _hips_pos(npc: Node) -> Vector3:
 	var anim = npc.get("animator")
-	if anim and anim.has_method("_get_hips_world_y"):
-		return float(anim.call("_get_hips_world_y"))
-	return (npc as Node3D).global_position.y
+	if anim and anim.has_method("_get_hips_world_pos"):
+		return anim.call("_get_hips_world_pos") as Vector3
+	return (npc as Node3D).global_position
 
 
 func _find(n: Node, name: String) -> Node:
@@ -256,6 +279,45 @@ func _find(n: Node, name: String) -> Node:
 		if f:
 			return f
 	return null
+
+
+func _sit_camera_angles(prop: Node3D, focus: Vector3) -> Dictionary:
+	## Prefere câmera do lado de dentro do cômodo (paredes em |x|=4, |z|=3.5).
+	var facing := Vector3(0, 0, -1)
+	if prop.has_meta("seat_facing"):
+		facing = prop.get_meta("seat_facing") as Vector3
+	elif "seat_facing" in prop:
+		facing = prop.seat_facing
+	var world_fwd := (prop.global_transform.basis * facing)
+	world_fwd.y = 0.0
+	if world_fwd.length_squared() < 0.01:
+		world_fwd = Vector3(0, 0, -1)
+	world_fwd = world_fwd.normalized()
+	## Frente = olhar a face (câmera ao longo de seat_facing).
+	var front_yaw := atan2(world_fwd.x, world_fwd.z)
+	var side_yaw := _yaw_inside_room(focus, front_yaw + PI * 0.5, 3.4)
+	var tq_yaw := _yaw_inside_room(focus, front_yaw + PI * 0.32, 3.6)
+	return {
+		"side_yaw": side_yaw,
+		"side_dist": 3.4,
+		"front_yaw": front_yaw,
+		"front_dist": 3.5,
+		"tq_yaw": tq_yaw,
+		"tq_dist": 3.6,
+	}
+
+
+func _yaw_inside_room(focus: Vector3, yaw: float, dist: float) -> float:
+	var pitch := 0.45
+	for candidate in [yaw, yaw + PI, yaw - PI * 0.5, yaw + PI * 0.5]:
+		var pos := focus + Vector3(
+			dist * cos(pitch) * sin(candidate),
+			dist * sin(pitch),
+			dist * cos(pitch) * cos(candidate)
+		)
+		if absf(pos.x) <= 3.5 and absf(pos.z) <= 3.15:
+			return candidate
+	return yaw
 
 
 func _hide_prop_highlights(main: Node) -> void:

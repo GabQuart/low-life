@@ -25,6 +25,9 @@ var _pre_pose_visual_rot: Vector3 = Vector3.ZERO
 var _pre_pose_captured: bool = false
 var _sleeping_face: bool = false
 const FLOOR_Y := 0.0
+## Transição suave até o assento / de volta ao chão (Tween com ease in-out).
+var _root_tween: Tween
+var _pending_sit_target: Node3D = null
 
 
 func setup(p_body: Node3D, p_visual: Node3D = null, gltf_anim_player: AnimationPlayer = null) -> void:
@@ -120,12 +123,15 @@ func play_action(action_id: StringName, target: Node3D = null) -> void:
 	if skel_pose.is_empty() and pose.begins_with("lie_"):
 		skel_pose = pose
 	skel_pose = _resolve_pose_variant(skel_pose, target)
-	_apply_pose(pose, target, bool(entry.get("face_target", true)))
+	var face_target := bool(entry.get("face_target", true))
+	if pose.begins_with("sit_"):
+		## Transição: vira para o assento e desce até o quadril na almofada (sem teleporte).
+		_begin_sit_transition(target, face_target, skel_pose)
+		return
+	_apply_pose(pose, target, face_target)
 	if not skel_pose.is_empty() and skeleton_pose != null and skeleton_pose.has_skeleton():
 		_begin_skeleton_pose(skel_pose)
-		if pose.begins_with("sit_"):
-			_align_hips_to_seat(target)
-		elif pose.begins_with("lie_"):
+		if pose.begins_with("lie_"):
 			_align_lie_to_mattress(target)
 			_set_sleeping_face(true)
 	else:
@@ -137,7 +143,10 @@ func play_action(action_id: StringName, target: Node3D = null) -> void:
 
 
 func stop_action() -> void:
-	## Sai da pose (Y do assento/cama) ANTES do react — evita flutuar até o idle.
+	## Sai da pose com blend: levanta do assento de volta ao ponto pré-pose.
+	if _posed and _pre_pose_captured and body != null:
+		_begin_stand_transition()
+		return
 	_end_skeleton_pose(true)
 	_clear_pose()
 	play_react()
@@ -149,6 +158,144 @@ func stop_action() -> void:
 		, CONNECT_ONE_SHOT)
 	else:
 		play_idle()
+
+
+func _kill_root_tween() -> void:
+	if _root_tween != null and _root_tween.is_valid():
+		_root_tween.kill()
+	_root_tween = null
+
+
+func _begin_sit_transition(target: Node3D, face_target: bool, skel_pose: String) -> void:
+	if body == null:
+		return
+	_clear_pose()
+	_posed = true
+	_pre_pose_body_pos = body.global_position
+	_pre_pose_body_basis = body.global_transform.basis
+	var pose_node := _pose_visual if _pose_visual else visual
+	if pose_node:
+		_pre_pose_visual_pos = pose_node.position
+		_pre_pose_visual_rot = pose_node.rotation_degrees
+		pose_node.position = _local_vec_meta(target, "sit_visual_offset", Vector3.ZERO) if target else Vector3.ZERO
+	_pre_pose_captured = true
+	_pending_sit_target = target
+
+	var end_yaw := body.rotation.y
+	if face_target and target != null:
+		var facing := _local_dir_meta(target, "seat_facing", Vector3(0.0, 0.0, -1.0))
+		var world_fwd := (target.global_transform.basis * facing)
+		world_fwd.y = 0.0
+		if world_fwd.length_squared() > 0.01:
+			end_yaw = atan2(-world_fwd.x, -world_fwd.z)
+
+	## Calibra destino com pose completa, depois inicia blend ósseo do zero.
+	var end_pos := _compute_sit_root_position(target)
+	if not skel_pose.is_empty() and skeleton_pose != null and skeleton_pose.has_skeleton():
+		_begin_skeleton_pose(skel_pose)
+		if target != null:
+			var saved := body.global_position
+			var saved_yaw := body.rotation.y
+			body.global_position = end_pos
+			body.rotation = Vector3(0.0, end_yaw, 0.0)
+			_align_hips_to_seat(target, true)
+			end_pos = body.global_position
+			body.global_position = saved
+			body.rotation = Vector3(0.0, saved_yaw, 0.0)
+			## Volta o blend para animar a entrada (enter_pose já setou target=1).
+			skeleton_pose._blend = 0.0
+			skeleton_pose._apply_blended(0.0)
+
+	var duration := 0.55
+	if skeleton_pose != null:
+		duration = float(skeleton_pose.poses_cfg.get("blend_in_seconds", duration))
+	var from_yaw := body.rotation.y
+	var to_yaw := _shortest_yaw(from_yaw, end_yaw)
+	_kill_root_tween()
+	_root_tween = create_tween()
+	_root_tween.set_parallel(true)
+	_root_tween.set_ease(Tween.EASE_IN_OUT)
+	_root_tween.set_trans(Tween.TRANS_SINE)
+	_root_tween.tween_property(body, "global_position", end_pos, duration)
+	_root_tween.tween_method(_set_body_yaw, from_yaw, to_yaw, duration)
+	_root_tween.chain().tween_callback(_on_sit_tween_finished)
+
+
+func _set_body_yaw(yaw: float) -> void:
+	if body != null and is_instance_valid(body):
+		body.rotation = Vector3(0.0, yaw, 0.0)
+
+
+func _on_sit_tween_finished() -> void:
+	_root_tween = null
+	if _pending_sit_target != null and is_instance_valid(_pending_sit_target):
+		_align_hips_to_seat(_pending_sit_target, true)
+	_pending_sit_target = null
+
+
+func _begin_stand_transition() -> void:
+	_pending_sit_target = null
+	var dest := _pre_pose_body_pos
+	dest.y = FLOOR_Y
+	var from_yaw := body.rotation.y
+	var fwd := -_pre_pose_body_basis.z
+	fwd.y = 0.0
+	var end_yaw := from_yaw
+	if fwd.length_squared() > 0.01:
+		end_yaw = atan2(-fwd.x, -fwd.z)
+	var to_yaw := _shortest_yaw(from_yaw, end_yaw)
+	var duration := 0.45
+	if skeleton_pose != null:
+		duration = float(skeleton_pose.poses_cfg.get("blend_out_seconds", duration))
+	_end_skeleton_pose(true)
+	_kill_root_tween()
+	_root_tween = create_tween()
+	_root_tween.set_parallel(true)
+	_root_tween.set_ease(Tween.EASE_IN_OUT)
+	_root_tween.set_trans(Tween.TRANS_SINE)
+	_root_tween.tween_property(body, "global_position", dest, duration)
+	_root_tween.tween_method(_set_body_yaw, from_yaw, to_yaw, duration)
+	_root_tween.chain().tween_callback(_finish_stand_transition)
+
+
+func _finish_stand_transition() -> void:
+	_root_tween = null
+	_clear_pose()
+	play_react()
+	var tree := get_tree()
+	if tree:
+		tree.create_timer(0.4).timeout.connect(func() -> void:
+			if is_instance_valid(self):
+				play_idle()
+		, CONNECT_ONE_SHOT)
+	else:
+		play_idle()
+
+
+func _shortest_yaw(from_yaw: float, to_yaw: float) -> float:
+	var d := fposmod(to_yaw - from_yaw + PI, TAU) - PI
+	return from_yaw + d
+
+
+func _compute_sit_root_position(target: Node3D) -> Vector3:
+	if target == null:
+		return body.global_position if body else Vector3.ZERO
+	var seat := _world_point_meta(target, "seat_offset", Vector3(0.0, 0.45, 0.12))
+	var hip_h := _estimate_hip_height()
+	var sit_pos := seat
+	sit_pos.y = seat.y - hip_h
+	## Bias opcional (quase sempre 0): desloca no eixo seat_facing sem sair do assento.
+	var facing := _local_dir_meta(target, "seat_facing", Vector3(0.0, 0.0, -1.0))
+	var world_fwd := (target.global_transform.basis * facing)
+	world_fwd.y = 0.0
+	if world_fwd.length_squared() > 0.01:
+		var forward_bias := 0.0
+		if target.has_meta("sit_forward_bias"):
+			forward_bias = float(target.get_meta("sit_forward_bias"))
+		elif "sit_forward_bias" in target:
+			forward_bias = float(target.sit_forward_bias)
+		sit_pos += world_fwd.normalized() * forward_bias
+	return sit_pos
 
 
 func _resolve_pose_variant(skel_pose: String, target: Node3D) -> String:
@@ -425,71 +572,62 @@ func _pose_stand_use(target: Node3D, face_target: bool) -> void:
 
 
 func _pose_sit(target: Node3D, face_target: bool, pose_node: Node3D) -> void:
-	if target == null:
-		if pose_node:
-			pose_node.position = Vector3(0.0, 0.0, 0.0)
-		return
-	var seat := _world_point_meta(target, "seat_offset", Vector3(0.0, 0.45, -0.28))
-	## Zera bias de chão no BodyAnchor — senão o snap Idle enterra o personagem no móvel.
+	## Caminho instantâneo (testes / fallback). Preferir _begin_sit_transition.
 	if pose_node:
-		var vis := _local_vec_meta(target, "sit_visual_offset", Vector3(0.0, 0.0, 0.0))
-		pose_node.position = vis
-	## Posição provisória: root ~hip_height abaixo do assento; fine-tune em _align_hips_to_seat.
-	var hip_h := _estimate_hip_height()
-	var sit_pos := seat
-	sit_pos.y = seat.y - hip_h
-	## Avança na direção do seat_facing para pernas saírem à frente do cushion.
+		pose_node.position = (
+			_local_vec_meta(target, "sit_visual_offset", Vector3.ZERO) if target else Vector3.ZERO
+		)
+	if target == null:
+		return
+	var sit_pos := _compute_sit_root_position(target)
+	body.global_position = sit_pos
 	var facing := _local_dir_meta(target, "seat_facing", Vector3(0.0, 0.0, -1.0))
 	var world_fwd := (target.global_transform.basis * facing)
 	world_fwd.y = 0.0
-	if world_fwd.length_squared() > 0.01:
-		world_fwd = world_fwd.normalized()
-		var forward_bias := 0.2
-		if target.has_meta("sit_forward_bias"):
-			forward_bias = float(target.get_meta("sit_forward_bias"))
-		elif "sit_forward_bias" in target:
-			forward_bias = float(target.sit_forward_bias)
-		sit_pos += world_fwd * forward_bias
-	else:
-		world_fwd = Vector3.ZERO
-	body.global_position = sit_pos
 	if face_target and world_fwd.length_squared() > 0.01:
-		body.look_at(body.global_position + world_fwd, Vector3.UP)
+		body.look_at(body.global_position + world_fwd.normalized(), Vector3.UP)
 
 
-## Após a pose procedural, desloca o body para Hips.y == seat.y (+ embed leve).
-func _align_hips_to_seat(target: Node3D) -> void:
+## Após a pose procedural: Hips no seat_offset (XZ + Y com embed).
+func _align_hips_to_seat(target: Node3D, force_full_pose: bool = true) -> void:
 	if body == null or target == null:
 		return
-	if skeleton_pose != null and skeleton_pose.has_skeleton():
+	if force_full_pose and skeleton_pose != null and skeleton_pose.has_skeleton():
 		## Aplica pose completa para medir o quadril real (não o Idle).
 		skeleton_pose._blend = 1.0
 		skeleton_pose._target_blend = 1.0
 		skeleton_pose._apply_blended(1.0)
-	var seat := _world_point_meta(target, "seat_offset", Vector3(0.0, 0.45, -0.28))
-	var hips_y := _get_hips_world_y()
-	if is_nan(hips_y):
+	var seat := _world_point_meta(target, "seat_offset", Vector3(0.0, 0.45, 0.12))
+	var hips := _get_hips_world_pos()
+	if hips.is_equal_approx(Vector3(INF, INF, INF)):
 		return
 	## Embed mínimo no cushion (negativo = afunda um pouco).
 	var embed := -0.015
 	if target.has_meta("sit_seat_embed"):
 		embed = float(target.get_meta("sit_seat_embed"))
-	var delta := (seat.y + embed) - hips_y
-	body.global_position.y += delta
+	var target_hips := seat + Vector3(0.0, embed, 0.0)
+	body.global_position += target_hips - hips
 
 
 func _get_hips_world_y() -> float:
+	var p := _get_hips_world_pos()
+	if p.is_equal_approx(Vector3(INF, INF, INF)):
+		return NAN
+	return p.y
+
+
+func _get_hips_world_pos() -> Vector3:
 	var sk := _find_skeleton_node(body)
 	if skeleton_pose != null and skeleton_pose.skeleton != null:
 		sk = skeleton_pose.skeleton
 	if sk == null:
-		return NAN
+		return Vector3(INF, INF, INF)
 	var idx := sk.find_bone("Hips")
 	if idx < 0:
 		idx = sk.find_bone("Body")
 	if idx < 0:
-		return NAN
-	return (sk.global_transform * sk.get_bone_global_pose(idx)).origin.y
+		return Vector3(INF, INF, INF)
+	return (sk.global_transform * sk.get_bone_global_pose(idx)).origin
 
 
 func _estimate_hip_height() -> float:
@@ -630,6 +768,8 @@ func _local_dir_meta(target: Node3D, meta_name: String, fallback: Vector3) -> Ve
 
 
 func _clear_pose() -> void:
+	_kill_root_tween()
+	_pending_sit_target = null
 	if not _posed:
 		return
 	_posed = false

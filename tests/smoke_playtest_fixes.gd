@@ -91,8 +91,9 @@ func _run() -> void:
 		var sitter: Node = npcs[0]
 		if sitter.has_method("play_action_anim"):
 			sitter.call("play_action_anim", &"sit", sofa)
-		await process_frame
-		await process_frame
+		## Transição de sentar (~0.55s) + margem.
+		for _si in 40:
+			await process_frame
 		var seat_y := 0.42
 		if sofa.has_meta("seat_offset"):
 			var off: Vector3 = sofa.get_meta("seat_offset")

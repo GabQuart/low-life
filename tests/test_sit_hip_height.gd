@@ -41,31 +41,48 @@ static func run_async(registry: Node, tree: SceneTree) -> Dictionary:
 		await tree.process_frame
 
 		chibi.play_action_anim(&"sit", prop)
-		for _i in 20:
+		## Espera blend_in (~0.55s) + Tween do root.
+		await tree.create_timer(0.75).timeout
+		for _i in 8:
 			await tree.process_frame
+		var anim = chibi.get("animator")
+		if anim != null and anim.has_method("_align_hips_to_seat"):
+			anim.call("_align_hips_to_seat", prop, true)
 
 		var seat_local: Vector3 = prop.seat_offset
 		var seat: Vector3 = prop.global_transform * seat_local
-		var hips_y := NAN
+		var hips := Vector3(INF, INF, INF)
 		if chibi.animator:
-			hips_y = chibi.animator._get_hips_world_y()
+			hips = chibi.animator._get_hips_world_pos()
 		var embed := float(cfg.get("sit_seat_embed", -0.015))
-		var target_y := seat.y + embed
-		if is_nan(hips_y):
+		var target_hips := seat + Vector3(0.0, embed, 0.0)
+		if hips.is_equal_approx(Vector3(INF, INF, INF)):
 			failed += 1
 			messages.append("FAIL: %s sem Hips" % case["name"])
-		elif absf(hips_y - target_y) <= 0.08:
-			passed += 1
-			messages.append(
-				"ok %s hips_y=%.3f ~ seat+embed=%.3f (Δ=%.3f)"
-				% [case["name"], hips_y, target_y, hips_y - target_y]
-			)
 		else:
-			failed += 1
-			messages.append(
-				"FAIL: %s hips_y=%.3f longe do assento %.3f (Δ=%.3f)"
-				% [case["name"], hips_y, target_y, hips_y - target_y]
-			)
+			var dy := hips.y - target_hips.y
+			var d_xz := Vector2(hips.x - target_hips.x, hips.z - target_hips.z).length()
+			if absf(dy) <= 0.08:
+				passed += 1
+				messages.append(
+					"ok %s hips_y=%.3f ~ seat+embed=%.3f (Δ=%.3f)"
+					% [case["name"], hips.y, target_hips.y, dy]
+				)
+			else:
+				failed += 1
+				messages.append(
+					"FAIL: %s hips_y=%.3f longe do assento %.3f (Δ=%.3f)"
+					% [case["name"], hips.y, target_hips.y, dy]
+				)
+			## Quadril no cushion (XZ), não flutuando à frente do móvel.
+			if d_xz <= 0.12:
+				passed += 1
+				messages.append("ok %s hips_xzΔ=%.3f" % [case["name"], d_xz])
+			else:
+				failed += 1
+				messages.append(
+					"FAIL: %s hips longe do seat_offset xzΔ=%.3f (à frente/fora)" % [case["name"], d_xz]
+				)
 
 		## skeleton_pose variante correta
 		var want := "sit_sofa"

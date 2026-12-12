@@ -123,10 +123,11 @@ func _reset_to_stand() -> void:
 		return
 	for idx in _stand_rotations.keys():
 		skeleton.set_bone_pose_rotation(int(idx), _stand_rotations[idx] as Quaternion)
-	## Limpa bias de posição no Body se existir.
-	if _role_to_index.has("body"):
-		var body_idx: int = int(_role_to_index["body"])
-		skeleton.set_bone_pose_position(body_idx, skeleton.get_bone_rest(body_idx).origin)
+	## Limpa bias de posição (Body / pés etc.).
+	for role in ["body", "foot_l", "foot_r"]:
+		if _role_to_index.has(role):
+			var bidx: int = int(_role_to_index[role])
+			skeleton.set_bone_pose_position(bidx, skeleton.get_bone_rest(bidx).origin)
 
 
 func _apply_blended(amount: float) -> void:
@@ -162,6 +163,16 @@ func _apply_blended(amount: float) -> void:
 			sit_q = _apply_breath(str(role), sit_q)
 		var q := stand_q.slerp(sit_q, te)
 		skeleton.set_bone_pose_rotation(idx, q)
+		## Offset de posição (ex.: pés sob Root → empurrar ao chão ao sentar).
+		if entry.has("pos_offset"):
+			var off_arr: Array = entry["pos_offset"]
+			var off := Vector3(
+				float(off_arr[0]) if off_arr.size() > 0 else 0.0,
+				float(off_arr[1]) if off_arr.size() > 1 else 0.0,
+				float(off_arr[2]) if off_arr.size() > 2 else 0.0
+			)
+			var rest_o := skeleton.get_bone_rest(idx).origin
+			skeleton.set_bone_pose_position(idx, rest_o + off * te)
 
 	## Ajuste fino de altura do tronco.
 	if _role_to_index.has("body"):

@@ -7,7 +7,7 @@ extends StaticBody3D
 @export var object_tags: PackedStringArray = PackedStringArray()
 @export var interaction_offset: Vector3 = Vector3(0.0, 0.0, 0.9)
 ## Offsets locais para poses (sentar / deitar). Preferir data/world/prop_poses.json.
-@export var seat_offset: Vector3 = Vector3(0.0, 0.48, -0.12)
+@export var seat_offset: Vector3 = Vector3(0.0, 0.48, 0.12)
 @export var sleep_offset: Vector3 = Vector3(0.0, 0.52, 0.05)
 @export var seat_facing: Vector3 = Vector3(0.0, 0.0, -1.0)
 @export var sleep_along: Vector3 = Vector3(1.0, 0.0, 0.0)
@@ -15,7 +15,7 @@ extends StaticBody3D
 @export var lie_visual_offset: Vector3 = Vector3(0.0, 0.12, 0.0)
 @export var lie_pitch_degrees: float = -86.0
 @export var stand_facing: Vector3 = Vector3(0.0, 0.0, 1.0)
-@export var sit_forward_bias: float = 0.18
+@export var sit_forward_bias: float = 0.0
 @export var sit_seat_embed: float = -0.015
 @export var lie_mode: String = "back"
 @export var lie_roll_degrees: float = 0.0

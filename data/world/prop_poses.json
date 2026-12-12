@@ -1,31 +1,33 @@
 {
   "meta": {
-    "notes": "seat_offset = superfície do assento (Hips). sleep_offset = superfície do colchão (costas). lie_mode back|side."
+    "notes": "seat_offset = ponto do quadril NA almofada, perto do encosto. seat_facing = direção do olhar (oposta ao encosto). sit_forward_bias ≈ 0 (profundidade vem do seat_offset). sleep_offset = costas no colchão."
   },
   "sofa": {
-    "seat_offset": [0.0, 0.45, -0.32],
+    "seat_offset": [0.0, 0.45, 0.18],
     "seat_facing": [0.0, 0.0, -1.0],
     "sit_visual_offset": [0.0, 0.0, 0.0],
-    "sit_forward_bias": 0.22,
+    "sit_forward_bias": 0.0,
     "sit_seat_embed": -0.01,
-    "interaction_offset": [0.0, 0.0, -1.15]
+    "interaction_offset": [0.0, 0.0, -1.2],
+    "notes": "Encosto em +Z (~0.35). Quadril em z=0.18 (almofada, costas no encosto). Frente do assento ~-0.4."
   },
   "chair": {
-    "seat_offset": [0.0, 0.48, -0.05],
+    "seat_offset": [0.0, 0.48, 0.14],
     "seat_facing": [0.0, 0.0, -1.0],
     "sit_visual_offset": [0.0, 0.0, 0.0],
-    "sit_forward_bias": 0.12,
+    "sit_forward_bias": 0.0,
     "sit_seat_embed": -0.01,
-    "interaction_offset": [0.0, 0.0, -0.85]
+    "interaction_offset": [0.0, 0.0, -0.9],
+    "notes": "Encosto em +Z (~0.24). Quadril perto do encosto."
   },
   "table": {
-    "seat_offset": [0.0, 0.48, 0.7],
-    "seat_facing": [0.0, 0.0, 1.0],
+    "seat_offset": [0.0, 0.48, 0.78],
+    "seat_facing": [0.0, 0.0, -1.0],
     "sit_visual_offset": [0.0, 0.0, 0.0],
-    "sit_forward_bias": 0.08,
+    "sit_forward_bias": 0.0,
     "sit_seat_embed": -0.01,
-    "interaction_offset": [0.0, 0.0, 1.15],
-    "notes": "Assento na cadeira acoplada à mesa (frente +Z). Tags table → sit_eat."
+    "interaction_offset": [0.0, 0.0, 1.4],
+    "notes": "Banco em +Z (~0.7); seat_offset no meio-trás do banco; seat_facing −Z olha a mesa."
   },
   "bed": {
     "sleep_offset": [0.0, 0.56, 0.15],
