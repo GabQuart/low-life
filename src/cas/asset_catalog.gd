@@ -120,7 +120,11 @@ func _normalize_piece(meta: Dictionary, folder_slot: String, dir_path: String, j
 		if not out.has("default_scale"):
 			out["default_scale"] = 0.55
 		if not out.has("facing_yaw_degrees"):
-			out["facing_yaw_degrees"] = 0
+			## Packs glTF deste projeto olham +Z; Godot forward é -Z.
+			var fwd := str(out.get("model_forward", "+Z")).to_upper()
+			out["facing_yaw_degrees"] = 180 if fwd in ["+Z", "Z", "PLUS_Z", "POS_Z", ""] else 0
+		if not out.has("model_forward"):
+			out["model_forward"] = "+Z"
 	return out
 
 

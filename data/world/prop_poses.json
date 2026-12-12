@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "notes": "Offsets locais por prop para poses de uso/sentar/dormir. Y é altura do root do personagem (pés) no ponto de pose."
+  },
+  "sofa": {
+    "seat_offset": [0.0, 0.42, -0.15],
+    "seat_facing": [0.0, 0.0, -1.0],
+    "sit_visual_offset": [0.0, 0.0, 0.0],
+    "interaction_offset": [0.0, 0.0, -1.15]
+  },
+  "bed": {
+    "sleep_offset": [0.0, 0.72, 0.05],
+    "sleep_along": [1.0, 0.0, 0.0],
+    "lie_visual_offset": [0.0, 0.05, 0.0],
+    "lie_pitch_degrees": -78.0,
+    "interaction_offset": [0.0, 0.0, 1.25]
+  },
+  "fridge": {
+    "use_offset": [0.0, 0.0, 1.1],
+    "stand_facing": [0.0, 0.0, 1.0],
+    "interaction_offset": [0.0, 0.0, 1.1]
+  },
+  "tv": {
+    "use_offset": [0.0, 0.0, 1.1],
+    "stand_facing": [0.0, 0.0, 1.0],
+    "interaction_offset": [0.0, 0.0, 1.1]
+  },
+  "sink": {
+    "use_offset": [0.0, 0.0, -1.05],
+    "stand_facing": [0.0, 0.0, -1.0],
+    "interaction_offset": [0.0, 0.0, -1.05]
+  }
+}

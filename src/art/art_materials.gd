@@ -3,21 +3,25 @@ extends RefCounted
 ## Materiais toon/flat + contorno hull a partir da paleta e texturas geradas.
 
 const TOON_SHADER_PATH := "res://assets/shaders/toon_flat.gdshader"
+const TOON_ALPHA_SHADER_PATH := "res://assets/shaders/toon_flat_alpha.gdshader"
 const OUTLINE_SHADER_PATH := "res://assets/shaders/outline_hull.gdshader"
 
 static var _toon_shader: Shader
+static var _toon_alpha_shader: Shader
 static var _outline_shader: Shader
 
 
 static func _shaders() -> void:
 	if _toon_shader == null:
 		_toon_shader = load(TOON_SHADER_PATH) as Shader
+	if _toon_alpha_shader == null:
+		_toon_alpha_shader = load(TOON_ALPHA_SHADER_PATH) as Shader
 	if _outline_shader == null:
 		_outline_shader = load(OUTLINE_SHADER_PATH) as Shader
 
 
 static func solid(color: Color, with_outline: bool = true, outline_width: float = -1.0) -> ShaderMaterial:
-	return textured(color, "", 1.0, with_outline, outline_width)
+	return textured(color, "", 1.0, with_outline, outline_width, true)
 
 
 static func textured(
@@ -25,11 +29,12 @@ static func textured(
 	texture_kind: String = "",
 	uv_scale: float = 1.0,
 	with_outline: bool = true,
-	outline_width: float = -1.0
+	outline_width: float = -1.0,
+	opaque_surface: bool = true
 ) -> ShaderMaterial:
 	_shaders()
 	var mat := ShaderMaterial.new()
-	mat.shader = _toon_shader
+	mat.shader = _toon_shader if opaque_surface else _toon_alpha_shader
 	mat.set_shader_parameter("albedo_color", color)
 	mat.set_shader_parameter("use_texture", texture_kind != "")
 	mat.set_shader_parameter("uv_scale", uv_scale)
@@ -51,7 +56,7 @@ static func textured(
 static func face_card() -> ShaderMaterial:
 	## Rosto nearest; contorno já vem pintado na textura (evita hull no retângulo do quad).
 	var skin := ArtPalette.color("character", "skin", Color("F0C9A0"))
-	return textured(skin, "face_neutral", 1.0, false)
+	return textured(skin, "face_neutral", 1.0, false, -1.0, false)
 
 
 static func outline(width: float = -1.0) -> ShaderMaterial:

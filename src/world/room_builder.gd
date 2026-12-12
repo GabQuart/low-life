@@ -2,6 +2,8 @@ class_name RoomBuilder
 extends RefCounted
 ## Monta um cômodo low poly com props interativos (primitivas + materiais de arte).
 
+const PROP_POSES_PATH := "res://data/world/prop_poses.json"
+
 
 static func build(parent: Node3D) -> Dictionary:
 	var room := Node3D.new()
@@ -11,14 +13,29 @@ static func build(parent: Node3D) -> Dictionary:
 	_add_floor(room)
 	_add_walls(room)
 
+	var poses := _load_prop_poses()
 	var objects: Array[InteractableObject] = []
-	objects.append(_make_fridge(room, Vector3(-3.2, 0.0, -2.6)))
-	objects.append(_make_bed(room, Vector3(2.8, 0.0, -2.4)))
-	objects.append(_make_sofa(room, Vector3(-0.2, 0.0, 2.6)))
-	objects.append(_make_tv(room, Vector3(-0.2, 0.0, -2.8)))
-	objects.append(_make_sink(room, Vector3(3.2, 0.0, 2.4)))
+	objects.append(_make_fridge(room, Vector3(-3.2, 0.0, -2.6), poses.get("fridge", {})))
+	objects.append(_make_bed(room, Vector3(2.8, 0.0, -2.4), poses.get("bed", {})))
+	objects.append(_make_sofa(room, Vector3(-0.2, 0.0, 2.6), poses.get("sofa", {})))
+	objects.append(_make_tv(room, Vector3(-0.2, 0.0, -2.8), poses.get("tv", {})))
+	objects.append(_make_sink(room, Vector3(3.2, 0.0, 2.4), poses.get("sink", {})))
 
-	return {"room": room, "objects": objects}
+	return {"room": room, "objects": objects, "prop_poses": poses}
+
+
+static func _load_prop_poses() -> Dictionary:
+	if not FileAccess.file_exists(PROP_POSES_PATH):
+		return {}
+	var file := FileAccess.open(PROP_POSES_PATH, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	var data: Dictionary = parsed
+	data.erase("meta")
+	return data
 
 
 static func _add_floor(room: Node3D) -> void:
@@ -62,15 +79,17 @@ static func _base_object(name: String, tags: PackedStringArray, offset: Vector3)
 	return obj
 
 
-static func _make_fridge(room: Node3D, pos: Vector3) -> InteractableObject:
-	var obj := _base_object("Geladeira", PackedStringArray(["fridge", "food"]), Vector3(0.0, 0.0, 1.0))
+static func _make_fridge(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> InteractableObject:
+	var obj := _base_object("Geladeira", PackedStringArray(["fridge", "food"]), Vector3(0.0, 0.0, 1.1))
 	obj.position = pos
 	room.add_child(obj)
+	obj.apply_pose_config(pose_cfg)
 	var body := PrimitiveFactory.make_box_mesh(
 		Vector3(0.9, 1.8, 0.7),
 		ArtPalette.color("furniture", "fridge"),
 		"metal",
-		2.0
+		1.5,
+		true
 	)
 	body.position = Vector3(0.0, 0.9, 0.0)
 	obj.add_child(body)
@@ -78,7 +97,8 @@ static func _make_fridge(room: Node3D, pos: Vector3) -> InteractableObject:
 		Vector3(0.08, 0.35, 0.08),
 		ArtPalette.color("furniture", "fridge_accent"),
 		"",
-		1.0
+		1.0,
+		false
 	)
 	handle.position = Vector3(0.4, 0.95, 0.38)
 	obj.add_child(handle)
@@ -87,11 +107,11 @@ static func _make_fridge(room: Node3D, pos: Vector3) -> InteractableObject:
 	return obj
 
 
-static func _make_bed(room: Node3D, pos: Vector3) -> InteractableObject:
-	var obj := _base_object("Cama", PackedStringArray(["bed"]), Vector3(0.0, 0.0, 1.2))
-	obj.sleep_offset = Vector3(0.0, 0.55, 0.0)
+static func _make_bed(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> InteractableObject:
+	var obj := _base_object("Cama", PackedStringArray(["bed"]), Vector3(0.0, 0.0, 1.25))
 	obj.position = pos
 	room.add_child(obj)
+	obj.apply_pose_config(pose_cfg)
 	var frame := PrimitiveFactory.make_box_mesh(
 		Vector3(1.6, 0.35, 2.2),
 		ArtPalette.color("furniture", "wood"),
@@ -121,11 +141,11 @@ static func _make_bed(room: Node3D, pos: Vector3) -> InteractableObject:
 	return obj
 
 
-static func _make_sofa(room: Node3D, pos: Vector3) -> InteractableObject:
-	var obj := _base_object("Sofá", PackedStringArray(["sofa", "chair"]), Vector3(0.0, 0.0, -1.0))
-	obj.seat_offset = Vector3(0.0, 0.4, -0.1)
+static func _make_sofa(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> InteractableObject:
+	var obj := _base_object("Sofá", PackedStringArray(["sofa", "chair"]), Vector3(0.0, 0.0, -1.15))
 	obj.position = pos
 	room.add_child(obj)
+	obj.apply_pose_config(pose_cfg)
 	var seat := PrimitiveFactory.make_box_mesh(
 		Vector3(2.0, 0.4, 0.8),
 		ArtPalette.color("furniture", "sofa"),
@@ -147,10 +167,11 @@ static func _make_sofa(room: Node3D, pos: Vector3) -> InteractableObject:
 	return obj
 
 
-static func _make_tv(room: Node3D, pos: Vector3) -> InteractableObject:
-	var obj := _base_object("TV", PackedStringArray(["tv"]), Vector3(0.0, 0.0, 1.0))
+static func _make_tv(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> InteractableObject:
+	var obj := _base_object("TV", PackedStringArray(["tv"]), Vector3(0.0, 0.0, 1.1))
 	obj.position = pos
 	room.add_child(obj)
+	obj.apply_pose_config(pose_cfg)
 	var stand := PrimitiveFactory.make_box_mesh(
 		Vector3(1.2, 0.5, 0.45),
 		ArtPalette.color("furniture", "tv_stand"),
@@ -172,10 +193,11 @@ static func _make_tv(room: Node3D, pos: Vector3) -> InteractableObject:
 	return obj
 
 
-static func _make_sink(room: Node3D, pos: Vector3) -> InteractableObject:
-	var obj := _base_object("Pia", PackedStringArray(["sink"]), Vector3(0.0, 0.0, -1.0))
+static func _make_sink(room: Node3D, pos: Vector3, pose_cfg: Dictionary = {}) -> InteractableObject:
+	var obj := _base_object("Pia", PackedStringArray(["sink"]), Vector3(0.0, 0.0, -1.05))
 	obj.position = pos
 	room.add_child(obj)
+	obj.apply_pose_config(pose_cfg)
 	var cabinet := PrimitiveFactory.make_box_mesh(
 		Vector3(0.9, 0.75, 0.55),
 		ArtPalette.color("furniture", "sink_cabinet"),

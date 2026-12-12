@@ -1,13 +1,38 @@
 extends Node
-## Relógio do mundo. 1 segundo real ≈ `seconds_per_game_hour` horas de jogo no MVP acelerado.
+## Relógio do mundo. Velocidade vem de data/world/game_clock.json.
 
 signal time_advanced(game_hours: float, total_game_hours: float)
 
-## Quantas horas de jogo passam por segundo real (protótipo acelerado).
-@export var game_hours_per_real_second: float = 0.35
+const CONFIG_PATH := "res://data/world/game_clock.json"
+
+## Quantas horas de jogo passam por segundo real (protótipo).
+@export var game_hours_per_real_second: float = 0.12
 
 var total_game_hours: float = 8.0 ## Começa de manhã.
 var paused: bool = false
+var _config_loaded: bool = false
+
+
+func _ready() -> void:
+	reload_config()
+
+
+func reload_config() -> void:
+	if not FileAccess.file_exists(CONFIG_PATH):
+		_config_loaded = true
+		return
+	var file := FileAccess.open(CONFIG_PATH, FileAccess.READ)
+	if file == null:
+		_config_loaded = true
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		_config_loaded = true
+		return
+	var data: Dictionary = parsed
+	game_hours_per_real_second = float(data.get("game_hours_per_real_second", game_hours_per_real_second))
+	total_game_hours = float(data.get("start_total_game_hours", total_game_hours))
+	_config_loaded = true
 
 
 func _process(delta: float) -> void:
