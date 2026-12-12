@@ -28,6 +28,8 @@ func _run() -> void:
 		["ActionQueue", load("res://tests/test_action_queue.gd"), false],
 		["DataRegistry", load("res://tests/test_data_registry.gd"), true],
 		["Need+Action integration", load("res://tests/test_need_action_integration.gd"), true],
+		["Creator+Traits", load("res://tests/test_creator_and_traits.gd"), true],
+		["UtilityBrain", load("res://tests/test_utility_brain.gd"), true],
 	]
 
 	var total_passed := 0

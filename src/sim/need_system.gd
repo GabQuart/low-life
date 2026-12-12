@@ -8,15 +8,22 @@ signal need_changed(need_id: StringName, value: float, max_value: float)
 var sim_id: StringName = &"sim"
 var values: Dictionary = {} ## StringName -> float
 var defs: Dictionary = {} ## StringName -> NeedDef
+## need_id (String) -> multiplicador de decaimento (traços).
+var decay_multipliers: Dictionary = {}
 
 
 func setup(p_sim_id: StringName, need_defs: Dictionary) -> void:
 	sim_id = p_sim_id
 	defs = need_defs.duplicate(true)
 	values.clear()
+	decay_multipliers.clear()
 	for need_id in defs.keys():
 		var def: NeedDef = defs[need_id]
 		values[need_id] = clampf(def.default_value, 0.0, def.max_value)
+
+
+func set_decay_multipliers(multipliers: Dictionary) -> void:
+	decay_multipliers = multipliers.duplicate(true)
 
 
 func get_value(need_id: StringName) -> float:
@@ -56,7 +63,8 @@ func tick_decay(game_hours: float) -> void:
 		return
 	for need_id in defs.keys():
 		var def: NeedDef = defs[need_id]
-		var loss := def.decay_per_game_hour * game_hours
+		var mult := float(decay_multipliers.get(String(need_id), 1.0))
+		var loss := def.decay_per_game_hour * game_hours * mult
 		if loss > 0.0:
 			set_value(need_id, get_value(need_id) - loss)
 

@@ -1,16 +1,20 @@
 class_name SimController
 extends Node
-## Orquestra personagem: necessidades, fila, movimento e execução de ações.
-## Separado da malha/UI.
+## Orquestra personagem: necessidades, fila, movimento, traços e Utility AI.
+## Separado da malha/UI. Fila do jogador sempre sobrescreve o autônomo.
 
 const MOVE_SPEED := 3.2
 const ARRIVE_DISTANCE := 0.45
 
 var sim_id: StringName = &"sim_01"
 var display_name: String = "Márcio"
+var player_controlled: bool = true
 var body: CharacterBody3D
 var needs: NeedSystem
 var queue: ActionQueue
+var traits: TraitSet = TraitSet.new()
+var brain: UtilityBrain
+var world_root: Node3D
 
 var _move_target: Vector3 = Vector3.ZERO
 var _has_move_target: bool = false
@@ -18,10 +22,18 @@ var _action_timer: float = 0.0
 var _executing: bool = false
 
 
-func setup(p_body: CharacterBody3D, need_defs: Dictionary) -> void:
+func setup(p_body: CharacterBody3D, need_defs: Dictionary, profile: CharacterProfile = null) -> void:
 	body = p_body
+	if profile != null:
+		sim_id = profile.sim_id
+		display_name = profile.display_name
+		player_controlled = profile.player_controlled
+		traits.set_from_ids(Array(profile.trait_ids), DataRegistry.trait_defs)
+		if body is ChibiCharacter and profile.appearance != null:
+			(body as ChibiCharacter).apply_appearance(profile.appearance)
 	needs = NeedSystem.new()
 	needs.setup(sim_id, need_defs)
+	needs.set_decay_multipliers(_build_decay_multipliers())
 	needs.need_changed.connect(_on_need_changed)
 	queue = ActionQueue.new()
 	queue.setup(sim_id)
@@ -29,13 +41,41 @@ func setup(p_body: CharacterBody3D, need_defs: Dictionary) -> void:
 	queue.action_started.connect(_on_action_started)
 	queue.action_finished.connect(_on_action_finished)
 	queue.action_cancelled.connect(_on_action_cancelled)
+	brain = UtilityBrain.new()
+	brain.setup(sim_id, hash(String(sim_id)))
+	## Autônomo só no NPC por padrão; jogador usa fila manual.
+	brain.enabled = not player_controlled
 	if not GameClock.time_advanced.is_connected(_on_time_advanced):
 		GameClock.time_advanced.connect(_on_time_advanced)
+
+
+func set_world_root(root: Node3D) -> void:
+	world_root = root
+
+
+func apply_profile(profile: CharacterProfile) -> void:
+	if profile == null:
+		return
+	sim_id = profile.sim_id
+	display_name = profile.display_name
+	player_controlled = profile.player_controlled
+	traits.set_from_ids(Array(profile.trait_ids), DataRegistry.trait_defs)
+	if needs != null:
+		needs.sim_id = sim_id
+		needs.set_decay_multipliers(_build_decay_multipliers())
+	if queue != null:
+		queue.sim_id = sim_id
+	if brain != null:
+		brain.sim_id = sim_id
+		brain.enabled = not player_controlled
+	if body is ChibiCharacter and profile.appearance != null:
+		(body as ChibiCharacter).apply_appearance(profile.appearance)
 
 
 func _physics_process(delta: float) -> void:
 	if body == null:
 		return
+	_update_autonomous(delta)
 	_update_action(delta)
 	_update_movement(delta)
 
@@ -66,10 +106,26 @@ func cancel_middle_action() -> void:
 	var labels_before := queue.get_labels()
 	if queue.cancel_middle():
 		EventBus.status_message.emit("Ação do meio cancelada.")
-		# Se a atual foi a do meio (fila de 3 com índice 1), nada a limpar no executor.
-		# Se cancelou a atual (não deveria no caso "meio"), já tratado em cancel_at.
 		if labels_before.size() >= 3:
 			pass
+
+
+func _update_autonomous(delta: float) -> void:
+	if brain == null or not brain.enabled:
+		return
+	## Fila do jogador (ou qualquer enqueue) sobrescreve: brain.tick já checa is_busy.
+	var interactables: Array = []
+	if world_root != null:
+		interactables = world_root.get_tree().get_nodes_in_group("interactables")
+	var choice := brain.tick(delta, needs, traits, queue, interactables)
+	if choice == null or choice.interaction == null:
+		return
+	queue.enqueue(choice.to_queued_action())
+	var prefix := "[whim] " if choice.is_whim else "[IA] "
+	var msg := "%s%s decidiu: %s (%s)" % [prefix, display_name, choice.interaction.display_name, choice.reason]
+	EventBus.status_message.emit(msg)
+	EventBus.ai_chose_action.emit(sim_id, choice.interaction.display_name, choice.score, choice.is_whim)
+	print(msg)
 
 
 func _update_action(delta: float) -> void:
@@ -86,10 +142,14 @@ func _update_action(delta: float) -> void:
 		_start_move_toward_action(next)
 		return
 
-	# Já tem current mas ainda não executing: espera chegar.
+	# Já tem current mas ainda não executing: espera chegar ao ponto de interação.
 	var action := queue.current
-	if action.target != null and not _arrived_at(action.target.global_position):
-		return
+	if action.target != null:
+		var goal := action.target.global_position
+		if action.target.has_method("get_interaction_point"):
+			goal = action.target.get_interaction_point()
+		if not _arrived_at(goal):
+			return
 	_begin_interaction(action)
 
 
@@ -162,6 +222,13 @@ func _arrived_at(world_pos: Vector3) -> bool:
 	var a := Vector2(body.global_position.x, body.global_position.z)
 	var b := Vector2(world_pos.x, world_pos.z)
 	return a.distance_to(b) <= ARRIVE_DISTANCE + 0.15
+
+
+func _build_decay_multipliers() -> Dictionary:
+	var out := {}
+	for need_id in DataRegistry.all_need_ids():
+		out[String(need_id)] = traits.combined_decay_multiplier(need_id)
+	return out
 
 
 func _on_time_advanced(game_hours: float, _total: float) -> void:
