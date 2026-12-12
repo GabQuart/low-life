@@ -12,7 +12,8 @@
       "fallback_animation": "Idle",
       "pose": "stand_use",
       "face_target": true,
-      "awaits_dedicated_clip": true
+      "awaits_dedicated_clip": true,
+      "notes": "Geladeira em pé. Para mesa use skeleton_pose sit_eat."
     },
     "sleep": {
       "animation": "Idle",
@@ -22,11 +23,13 @@
       "awaits_dedicated_clip": true
     },
     "sit": {
-      "animation": "Duck",
+      "animation": "procedural_sit",
       "fallback_animation": "sit",
       "pose": "sit_sofa",
+      "skeleton_pose": "sit_sofa",
       "face_target": true,
-      "awaits_dedicated_clip": true
+      "awaits_dedicated_clip": false,
+      "notes": "Pose procedural no Skeleton3D (quadris/joelhos ~90° + idle respirando)."
     },
     "watch_tv": {
       "animation": "Idle_Hold",
@@ -50,5 +53,10 @@
       "awaits_dedicated_clip": true
     }
   },
-  "notes": "Clips Idle/Walk/Run/Wave/Yes/No vêm do glTF. eat/sleep/sit/watch_tv/wash/converse usam Idle/Wave/Yes/Talk + pose procedural até haver clips dedicados."
+  "skeleton_poses": {
+    "sit_sofa": "data/animations/procedural_poses.json#sit_sofa",
+    "sit_chair": "data/animations/procedural_poses.json#sit_chair",
+    "sit_eat": "data/animations/procedural_poses.json#sit_eat"
+  },
+  "notes": "Sit usa ProceduralSkeletonPose (ossos do glTF). Clips Idle/Walk/Run/Wave vêm do glTF."
 }

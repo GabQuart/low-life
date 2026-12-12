@@ -98,12 +98,13 @@ func _run() -> void:
 			var off: Vector3 = sofa.get_meta("seat_offset")
 			seat_y = (sofa.global_transform * off).y
 		var py: float = (sitter as Node3D).global_position.y
-		if py < seat_y - 0.12 or py > seat_y + 0.2:
+		## Root ~ hip_height abaixo do assento (quadril no cushion).
+		if py < 0.02 or py > seat_y - 0.08:
 			failed += 1
-			messages.append("FAIL: sit Y=%.3f fora do assento (seat_y=%.3f)" % [py, seat_y])
+			messages.append("FAIL: sit root Y=%.3f (esperado seat-hips, seat=%.3f)" % [py, seat_y])
 		else:
-			messages.append("ok sit Y=%.3f ~ seat_y=%.3f" % [py, seat_y])
-		if py < 0.25:
+			messages.append("ok sit root Y=%.3f (seat=%.3f)" % [py, seat_y])
+		if py < 0.02:
 			failed += 1
 			messages.append("FAIL: sit ainda no chão (Y=%.3f) — atravessa o sofá" % py)
 

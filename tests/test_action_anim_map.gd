@@ -28,7 +28,10 @@ static func run(_registry: Node = null) -> Dictionary:
 		else:
 			failed += 1
 			messages.append("FAIL: sem animação para %s" % action_id)
-		if bool(entry.get("awaits_dedicated_clip", false)):
+
+	for action_id in ["eat", "sleep", "watch_tv", "wash"]:
+		var entry2: Dictionary = anim.resolve_action_animation(StringName(action_id))
+		if bool(entry2.get("awaits_dedicated_clip", false)):
 			passed += 1
 		else:
 			failed += 1
@@ -42,10 +45,10 @@ static func run(_registry: Node = null) -> Dictionary:
 		messages.append("FAIL: sleep deveria usar pose lie_bed")
 
 	var sit_entry: Dictionary = anim.resolve_action_animation(&"sit")
-	if str(sit_entry.get("pose", "")) == "sit_sofa":
+	if str(sit_entry.get("pose", "")) == "sit_sofa" and str(sit_entry.get("skeleton_pose", "")) == "sit_sofa":
 		passed += 1
 	else:
 		failed += 1
-		messages.append("FAIL: sit deveria usar pose sit_sofa")
+		messages.append("FAIL: sit deveria usar pose/skeleton_pose sit_sofa")
 
 	return {"passed": passed, "failed": failed, "messages": messages}

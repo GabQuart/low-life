@@ -169,6 +169,7 @@ func _apply_full_body() -> void:
 	body_root.scale = Vector3.ONE * scale_v
 	## look_at alinha -Z do CharacterBody; yaw do body_root corrige frente do mesh glTF.
 	body_root.rotation_degrees.y = _resolve_facing_yaw(body_def)
+	body_root.position = Vector3.ZERO
 	## Tint fica em dados/art_params — não altera materiais/atlas (PR de arte).
 	body_root.set_meta("body_tint", appearance.body_tint)
 	art_params["body_tint"] = appearance.body_tint
@@ -178,6 +179,13 @@ func _apply_full_body() -> void:
 	if animator:
 		animator._pose_visual = body_root
 		animator.setup(self, visual_root, gltf_player)
+
+	## Ancora pés no chão após Idle inicial (AABB ou ground_y_offset do JSON).
+	var ground_offset := float(body_def.get("ground_y_offset", NAN))
+	if is_nan(ground_offset):
+		call_deferred("snap_feet_to_floor", 0.0, NAN)
+	else:
+		snap_feet_to_floor(0.0, ground_offset)
 
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
@@ -216,6 +224,63 @@ func _clear_full_body() -> void:
 	if body_root:
 		body_root.scale = Vector3.ONE
 		body_root.rotation = Vector3.ZERO
+		body_root.position = Vector3.ZERO
+
+
+## Desloca BodyAnchor para que a sola visual (Idle) fique em floor_y.
+## Se ground_y_offset for finito, usa esse valor (dados do catálogo); senão mede AABB + lift.
+func snap_feet_to_floor(floor_y: float = 0.0, ground_y_offset: float = NAN) -> void:
+	if body_root == null:
+		return
+	## Reseta bias antes de medir / aplicar offset explícito.
+	body_root.position.y = 0.0
+	if not is_nan(ground_y_offset):
+		body_root.position.y = ground_y_offset
+		art_params["ground_y_offset"] = ground_y_offset
+		return
+	var aabb := compute_mesh_aabb()
+	if aabb.size.y <= 0.001:
+		return
+	## AABB do mesh é bind-pose; Idle/toon deixam a sola visual acima do AABB.
+	const IDLE_VISUAL_LIFT := 0.08
+	var bottom := aabb.position.y + IDLE_VISUAL_LIFT
+	var delta := floor_y - bottom
+	body_root.position.y += delta
+	art_params["ground_y_offset"] = body_root.position.y
+	art_params["mesh_aabb_bottom"] = aabb.position.y
+
+
+func compute_mesh_aabb() -> AABB:
+	var root_n: Node = body_root if body_root else self
+	var out := AABB()
+	var first := true
+	var stack: Array = [root_n]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var local_aabb := mi.get_aabb()
+			var world_aabb := mi.global_transform * local_aabb
+			if first:
+				out = world_aabb
+				first = false
+			else:
+				out = out.merge(world_aabb)
+	return out
+
+
+## Ponto mais baixo estimado da sola sob Idle (AABB bind + lift). Estável com pose sentada.
+func get_mesh_bottom_y() -> float:
+	var aabb := compute_mesh_aabb()
+	if aabb.size.y <= 0.0:
+		return global_position.y
+	## aabb global já inclui body_root.position; lift compensa a sola do clip Idle.
+	const IDLE_VISUAL_LIFT := 0.08
+	return aabb.position.y + IDLE_VISUAL_LIFT
 
 
 func _set_primitives_visible(visible: bool) -> void:

@@ -9,12 +9,18 @@ const MAP_PATH := "res://data/animations/action_anim_map.json"
 var body: Node3D
 var visual: Node3D
 var anim_map: Dictionary = {}
+var skeleton_pose: ProceduralSkeletonPose
 var _player: AnimationPlayer
 var _procedural_player: AnimationPlayer
 var _gltf_player: AnimationPlayer
 var _current: StringName = &""
 var _posed: bool = false
 var _pose_visual: Node3D
+var _using_skeleton_pose: bool = false
+## Posição do body antes de sentar/dormir — restaurada ao sair da pose (evita flutuar).
+var _pre_pose_body_pos: Vector3 = Vector3.ZERO
+var _pre_pose_captured: bool = false
+const FLOOR_Y := 0.0
 
 
 func setup(p_body: Node3D, p_visual: Node3D = null, gltf_anim_player: AnimationPlayer = null) -> void:
@@ -26,6 +32,7 @@ func setup(p_body: Node3D, p_visual: Node3D = null, gltf_anim_player: AnimationP
 	_load_map()
 	_gltf_player = gltf_anim_player
 	_ensure_procedural_player()
+	_ensure_skeleton_pose()
 	_player = _gltf_player if _gltf_player != null else _procedural_player
 	play_idle()
 
@@ -33,7 +40,20 @@ func setup(p_body: Node3D, p_visual: Node3D = null, gltf_anim_player: AnimationP
 func bind_gltf_player(player: AnimationPlayer) -> void:
 	_gltf_player = player
 	_player = _gltf_player if _gltf_player != null else _procedural_player
+	_ensure_skeleton_pose()
 	play_idle()
+
+
+func _ensure_skeleton_pose() -> void:
+	if skeleton_pose == null:
+		skeleton_pose = get_node_or_null("ProceduralSkeletonPose") as ProceduralSkeletonPose
+	if skeleton_pose == null:
+		skeleton_pose = ProceduralSkeletonPose.new()
+		skeleton_pose.name = "ProceduralSkeletonPose"
+		add_child(skeleton_pose)
+	## Procura Skeleton3D no body (glTF sob BodyAnchor).
+	if body != null:
+		skeleton_pose.setup_from_root(body)
 
 
 func _load_map() -> void:
@@ -63,6 +83,7 @@ func resolve_action_animation(action_id: StringName) -> Dictionary:
 
 func play_idle() -> void:
 	_clear_pose()
+	_end_skeleton_pose(false)
 	_play_named(
 		str(anim_map.get("default_idle", "Idle")),
 		str(anim_map.get("fallback_idle", "idle"))
@@ -70,7 +91,7 @@ func play_idle() -> void:
 
 
 func play_walk() -> void:
-	if _posed:
+	if _posed or _using_skeleton_pose:
 		return
 	_play_named(
 		str(anim_map.get("default_walk", "Walk")),
@@ -79,6 +100,7 @@ func play_walk() -> void:
 
 
 func play_react() -> void:
+	_end_skeleton_pose(true)
 	_play_named(
 		str(anim_map.get("default_react", "Wave")),
 		str(anim_map.get("fallback_react", "react"))
@@ -88,23 +110,79 @@ func play_react() -> void:
 func play_action(action_id: StringName, target: Node3D = null) -> void:
 	var entry := resolve_action_animation(action_id)
 	var pose := str(entry.get("pose", "stand_use"))
+	var skel_pose := str(entry.get("skeleton_pose", ""))
+	if skel_pose.is_empty() and pose.begins_with("sit_"):
+		skel_pose = pose
+	skel_pose = _resolve_sit_variant(skel_pose, target)
 	_apply_pose(pose, target, bool(entry.get("face_target", true)))
-	_play_named(
-		str(entry.get("animation", "Idle")),
-		str(entry.get("fallback_animation", entry.get("animation", "idle")))
-	)
+	if not skel_pose.is_empty() and skeleton_pose != null and skeleton_pose.has_skeleton():
+		_begin_skeleton_pose(skel_pose)
+	else:
+		_end_skeleton_pose(false)
+		_play_named(
+			str(entry.get("animation", "Idle")),
+			str(entry.get("fallback_animation", entry.get("animation", "idle")))
+		)
 
 
 func stop_action() -> void:
+	## Sai da pose (Y do assento/cama) ANTES do react — evita flutuar até o idle.
+	_end_skeleton_pose(true)
+	_clear_pose()
 	play_react()
 	var tree := get_tree()
 	if tree:
-		tree.create_timer(0.4).timeout.connect(func() -> void:
+		tree.create_timer(0.45).timeout.connect(func() -> void:
 			if is_instance_valid(self):
 				play_idle()
 		, CONNECT_ONE_SHOT)
 	else:
 		play_idle()
+
+
+func _resolve_sit_variant(skel_pose: String, target: Node3D) -> String:
+	if skel_pose.is_empty() or target == null:
+		return skel_pose
+	## Sofá vs cadeira vs mesa (tags do InteractableObject).
+	var tags: PackedStringArray = PackedStringArray()
+	if "object_tags" in target:
+		tags = target.object_tags
+	var tag_str := ",".join(Array(tags))
+	if skel_pose.begins_with("sit"):
+		if tag_str.contains("table") or tag_str.contains("desk"):
+			return "sit_eat"
+		if tag_str.contains("chair") and not tag_str.contains("sofa"):
+			return "sit_chair"
+		if tag_str.contains("sofa"):
+			return "sit_sofa"
+	return skel_pose
+
+
+func _begin_skeleton_pose(pose_id: String) -> void:
+	_ensure_skeleton_pose()
+	if skeleton_pose == null or not skeleton_pose.has_skeleton():
+		return
+	## Para o clip glTF para não sobrescrever ossos enquanto sentamos.
+	if _gltf_player != null:
+		if _gltf_player.is_playing():
+			_gltf_player.stop()
+		_gltf_player.active = false
+	_current = &""
+	_using_skeleton_pose = true
+	skeleton_pose.enter_pose(pose_id)
+
+
+func _end_skeleton_pose(blend_out: bool) -> void:
+	if skeleton_pose == null:
+		_using_skeleton_pose = false
+		return
+	if blend_out and skeleton_pose.is_sitting():
+		skeleton_pose.exit_pose()
+	elif not blend_out:
+		skeleton_pose.force_clear()
+	_using_skeleton_pose = false
+	if _gltf_player != null:
+		_gltf_player.active = true
 
 
 func has_clip(clip_name: String) -> bool:
@@ -295,6 +373,8 @@ func _apply_pose(pose: String, target: Node3D, face_target: bool) -> void:
 		return
 	_clear_pose()
 	_posed = true
+	_pre_pose_body_pos = body.global_position
+	_pre_pose_captured = true
 	var pose_node := _pose_visual if _pose_visual else visual
 
 	match pose:
@@ -327,16 +407,49 @@ func _pose_sit(target: Node3D, face_target: bool, pose_node: Node3D) -> void:
 			pose_node.position = Vector3(0.0, -0.04, 0.0)
 		return
 	var seat := _world_point_meta(target, "seat_offset", Vector3(0.0, 0.48, -0.12))
-	## Usa Y do assento — antes ignorava e o personagem atravessava o sofá.
-	body.global_position = seat
+	## Assento alinha o QUADRIL (não os pés) — origin fica ~hip_height abaixo do cushion.
+	var hip_h := _estimate_hip_height()
+	## Fração do hip: evita afundar o tronco no cushion (malha do quadril fica abaixo do osso Hips).
+	var sit_pos := seat
+	sit_pos.y = seat.y - hip_h * 0.62 + 0.04
+	body.global_position = sit_pos
 	if pose_node:
-		pose_node.position = _local_vec_meta(target, "sit_visual_offset", Vector3(0.0, -0.04, 0.02))
+		pose_node.position = _local_vec_meta(target, "sit_visual_offset", Vector3(0.0, 0.0, 0.02))
 	if face_target:
 		var facing := _local_dir_meta(target, "seat_facing", Vector3(0.0, 0.0, -1.0))
 		var world_dir := (target.global_transform.basis * facing)
 		world_dir.y = 0.0
 		if world_dir.length_squared() > 0.01:
 			body.look_at(body.global_position + world_dir.normalized(), Vector3.UP)
+
+
+func _estimate_hip_height() -> float:
+	## Distância origin→Hips (escala do body_root já entra no global do osso).
+	if body == null:
+		return 0.32
+	var sk: Skeleton3D = null
+	if skeleton_pose != null:
+		sk = skeleton_pose.skeleton
+	if sk == null:
+		sk = _find_skeleton_node(body)
+	if sk != null:
+		var idx := sk.find_bone("Hips")
+		if idx >= 0:
+			var hips_y := (sk.global_transform * sk.get_bone_global_pose(idx)).origin.y
+			var h := hips_y - body.global_position.y
+			if h > 0.12 and h < 1.2:
+				return h
+	return 0.32
+
+
+func _find_skeleton_node(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n as Skeleton3D
+	for c in n.get_children():
+		var f := _find_skeleton_node(c)
+		if f:
+			return f
+	return null
 
 
 func _pose_lie(target: Node3D, pose_node: Node3D) -> void:
@@ -391,3 +504,12 @@ func _clear_pose() -> void:
 	if pose_node:
 		pose_node.position = Vector3.ZERO
 		pose_node.rotation = Vector3.ZERO
+	## Restaura altura no chão — sentar/dormir elevavam body.global_position.y.
+	if body != null and _pre_pose_captured:
+		var restored := body.global_position
+		restored.y = FLOOR_Y
+		## Mantém XZ atuais (pode ter sido teletransportado ao assento); só desce.
+		body.global_position = restored
+		_pre_pose_captured = false
+		if body.has_method("snap_feet_to_floor"):
+			body.call("snap_feet_to_floor", FLOOR_Y)

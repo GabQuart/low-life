@@ -1,11 +1,11 @@
 {
   "meta": {
-    "notes": "Offsets locais por prop para poses de uso/sentar/dormir. Y é altura do root do personagem (pés) no ponto de pose."
+    "notes": "seat_offset = ponto do assento (quadril). O animator coloca o root ~hip_height abaixo para a pose procedural de sentar."
   },
   "sofa": {
     "seat_offset": [0.0, 0.42, -0.15],
     "seat_facing": [0.0, 0.0, -1.0],
-    "sit_visual_offset": [0.0, 0.0, 0.0],
+    "sit_visual_offset": [0.0, 0.0, 0.02],
     "interaction_offset": [0.0, 0.0, -1.15]
   },
   "bed": {

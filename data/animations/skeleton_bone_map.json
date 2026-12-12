@@ -1,0 +1,40 @@
+{
+  "notes": "Nomes de ossos dos glTF Character_* (Female/Male 1–2). Todos compartilham o mesmo rig de 23 bones.",
+  "rig_id": "character_pack_v1",
+  "bones": {
+    "root": "Root",
+    "body": "Body",
+    "hips": "Hips",
+    "abdomen": "Abdomen",
+    "torso": "Torso",
+    "neck": "Neck",
+    "head": "Head",
+    "upper_leg_l": "UpperLeg.L",
+    "lower_leg_l": "LowerLeg.L",
+    "upper_leg_r": "UpperLeg.R",
+    "lower_leg_r": "LowerLeg.R",
+    "shoulder_l": "Shoulder.L",
+    "upper_arm_l": "UpperArm.L",
+    "lower_arm_l": "LowerArm.L",
+    "fist_l": "Fist.L",
+    "shoulder_r": "Shoulder.R",
+    "upper_arm_r": "UpperArm.R",
+    "lower_arm_r": "LowerArm.R",
+    "fist_r": "Fist.R",
+    "foot_l": "Foot.L",
+    "foot_r": "Foot.R"
+  },
+  "required_for_sit": [
+    "upper_leg_l",
+    "lower_leg_l",
+    "upper_leg_r",
+    "lower_leg_r",
+    "hips",
+    "torso",
+    "head",
+    "upper_arm_l",
+    "lower_arm_l",
+    "upper_arm_r",
+    "lower_arm_r"
+  ]
+}
