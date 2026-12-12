@@ -1,0 +1,10 @@
+{
+  "id": "hair_asset_test_spiky",
+  "display_name": "Test Spiky",
+  "slot": "hair",
+  "tags": ["test", "spiky"],
+  "default_color": "#112233",
+  "shape": "box",
+  "size": [0.5, 0.3, 0.4],
+  "offset": [0.0, 1.1, 0.03]
+}

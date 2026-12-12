@@ -1,0 +1,8 @@
+{
+  "id": "outfit_asset_test_stripe",
+  "display_name": "Test Stripe",
+  "slot": "clothes",
+  "tags": ["test", "stripe"],
+  "top_color": "#FF00AA",
+  "bottom_color": "#00AAff"
+}

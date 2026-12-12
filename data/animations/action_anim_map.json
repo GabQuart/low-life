@@ -1,0 +1,47 @@
+{
+  "default_idle": "Idle",
+  "default_walk": "Walk",
+  "default_run": "Run",
+  "default_react": "Wave",
+  "fallback_idle": "idle",
+  "fallback_walk": "walk",
+  "fallback_react": "react",
+  "actions": {
+    "eat": {
+      "animation": "Idle_Hold",
+      "fallback_animation": "Idle",
+      "pose": "stand_use",
+      "face_target": true,
+      "awaits_dedicated_clip": true
+    },
+    "sleep": {
+      "animation": "Idle",
+      "fallback_animation": "idle",
+      "pose": "lie_bed",
+      "face_target": false,
+      "awaits_dedicated_clip": true
+    },
+    "sit": {
+      "animation": "Idle",
+      "fallback_animation": "idle",
+      "pose": "sit_sofa",
+      "face_target": true,
+      "awaits_dedicated_clip": true
+    },
+    "watch_tv": {
+      "animation": "Idle_Hold",
+      "fallback_animation": "Idle",
+      "pose": "stand_use",
+      "face_target": true,
+      "awaits_dedicated_clip": true
+    },
+    "wash": {
+      "animation": "Yes",
+      "fallback_animation": "Wave",
+      "pose": "stand_use",
+      "face_target": true,
+      "awaits_dedicated_clip": true
+    }
+  },
+  "notes": "Clips Idle/Walk/Run/Wave/Yes/No vêm do glTF. eat/sleep/sit/watch_tv/wash usam Idle/Wave/Yes + pose procedural até haver clips dedicados."
+}

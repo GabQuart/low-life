@@ -2,7 +2,7 @@
 
 Jogo **life sim 3D low poly** para PC (nome provisório), feito em **Godot 4**.
 
-Inspiração de gameplay: Tomodachi Life + The Sims 4. Direção visual do protótipo: **híbrido chibi limpo + face expressiva** (ver seção Arte).
+Inspiração de gameplay: Tomodachi Life + The Sims 4. Direção visual do protótipo: **híbrido chibi limpo + face expressiva** (primitivas + bodies glTF; ver seção Arte).
 
 ## Requisitos
 
@@ -25,7 +25,7 @@ cd low-life
 
 1. Abra o **Godot 4.8**.
 2. Em **Importar**, escolha o arquivo `project.godot` na raiz do repositório (não abra uma pasta vazia).
-3. Clique em **Import & Edit**.
+3. Clique em **Import & Edit** (importe os `.gltf` em `assets/characters/bodies/`).
 4. Pressione **F5** (ou o botão Play) para rodar a cena principal `scenes/boot/Main.tscn`.
 
 ### Linha de comando (Linux / CI)
@@ -40,7 +40,7 @@ godot --headless --path . -s res://tests/run_tests.gd
 
 | Controle | Ação |
 |---|---|
-| **Creator** (tela inicial) | Ciclar cabelo / cor / olhos / pele / roupa; marcar até 3 traços; digitar nome; **Entrar na casa** |
+| **Creator** | Ciclar **corpo** / cabelo / cor / olhos / pele / roupa; traços; **Sortear (R)**; **Entrar na casa** |
 | **Clique esquerdo** no chão | Seu Sim anda até o ponto |
 | **Clique esquerdo** em um objeto | Enfileira a ação principal (comer, dormir, etc.) |
 | **Botão direito** + arrastar | Órbita da câmera |
@@ -50,73 +50,81 @@ godot --headless --path . -s res://tests/run_tests.gd
 
 Objetos no cômodo: geladeira, cama, sofá, TV, pia.
 
-O segundo personagem (**Lila**) age sozinho pela Utility AI quando a fila dele está vazia. A fila do jogador no seu Sim sempre manda; a IA não controla o Sim criado no creator.
+NPCs aleatórios (quantidade em `data/world/spawn_config.json`) usam o mesmo gerador com seed e Utility AI. A fila do jogador no seu Sim sempre manda.
 
 ## Como usar o creator
 
-1. Ao abrir o jogo, o painel **Creator** aparece à esquerda; o boneco no cômodo é o preview ao vivo.
-2. Ajuste **nome**, **cabelo**, **cor do cabelo**, **olhos**, **pele**, **roupa**.
-3. Marque até **3 traços** (Extrovertido, Preguiçoso, Criativo, Rabugento, Romântico). Traços mudam pesos da IA e o decaimento de necessidades.
-4. Clique em **Entrar na casa** — o HUD de necessidades liga, o clique passa a controlar só o seu Sim, e a Lila começa a decidir ações sozinha (às vezes com *whim* espontâneo estilo Tomodachi).
+1. Ao abrir, o painel **Creator** aparece; o boneco no cômodo é preview ao vivo.
+2. Ajuste **corpo** (primitivas ou glTF completo), cabelo, olhos, pele, roupa, nome e até **3 traços**.
+3. **Sortear (R)** gera aparência/nome/traços a partir do catálogo + assets (seed exibida).
+4. **Entrar na casa** — HUD liga; NPCs aleatórios passam a agir sozinhos.
 
-Dados do creator: `data/catalog/appearance.json` + `data/traits/traits.json`. Slots no boneco (`SlotHair`, `SlotSkin`, `SlotTop`, …) e `art_params` existem para a arte trocar meshes/materiais depois, sem mudar a lógica.
+Dados: `data/catalog/*`, `data/traits/*`, `assets/characters/**`. Novos `.gltf`+`.json` em `assets/characters/bodies/` entram no pool sem mudar código.
+
+## Animações
+
+Mapa em `data/animations/action_anim_map.json` (ação → clip + pose).
+
+| Situação | Clip |
+|---|---|
+| Idle / Walk / Run | clips do glTF (`Idle`, `Walk`, `Run`) |
+| Reação ao concluir | `Wave` (ou procedural `react`) |
+| Comer / TV / pia | `Idle_Hold` / `Yes` + pose em pé (**aguarda clip dedicado**) |
+| Sentar / dormir | `Idle` + pose procedural no sofá/cama (**aguarda clip dedicado**) |
+
+Trocar para Mixamo/outros clips = editar o JSON, sem mexer na lógica do `SimController`.
 
 ## O que este protótipo cobre
 
-Etapas do roadmap (`docs` de design do projeto):
-
 | Etapa | Status |
 |---|---|
-| **E0 — Bootstrap** | Projeto, pastas, câmera órbita, cômodo placeholder |
-| **E1 — Boneco andante** | Chibi em primitivas + movimento por clique + colisão com paredes |
-| **E2 — Necessidades** | 5 barras, decaimento no tempo de jogo, objetos restauram |
-| **E3 — Fila de ações** | Clique → enfileira → move → executa; cancelar do meio |
-| **E4 — Creator v0** | Nome, cabelo, olhos, pele, roupa, traços → aparência no Sim modular |
-| **E5 — Autônomo** | Utility AI no 2º personagem (Lila); whim espontâneo; fila > IA |
+| **E0–E3** | Bootstrap, andante, necessidades, fila |
+| **E4 — Creator v0** | Nome, corpo/slots, traços, sorteio |
+| **E5 — Autônomo** | Utility AI em N NPCs aleatórios |
+| **NPCs + assets** | Gerador com seed, scan de `assets/characters/`, bodies glTF |
+| **Animações** | Clips glTF + poses procedurais mapeadas em dados |
 
-Ainda **não** estão no protótipo: social (E6), eventos (E7), carreira (E8), build mode (E9), save/load (E10).
+Ainda não: social (E6), eventos (E7), carreira (E8), build (E9), save/load (E10).
 
 ## Estrutura do projeto
 
 ```text
 res://
   project.godot
-  data/                 # SÓ DADOS (JSON) — needs, interactions, traits, appearance, art/palette
-  assets/shaders/       # toon flat + outline hull
+  data/                 # SÓ DADOS (JSON) — needs, interactions, traits, appearance, names, spawn, anim map, art/palette
+  assets/
+    shaders/            # toon flat + outline hull
+    characters/         # bodies glTF + slots (escaneados automaticamente)
   src/
     art/                # ArtPalette, TextureBaker, ArtMaterials
     core/               # EventBus, GameClock, DataRegistry (autoloads)
     sim/                # NeedSystem, ActionQueue, SimController
-    cas/                # CharacterAppearance, TraitDef/TraitSet, CharacterProfile
+    cas/                # Appearance, Generator, AssetCatalog, Traits, Profile
     ai/                 # UtilityBrain, ActionCandidate
-    world/              # cômodo, personagem (slots), câmera, clique, props
+    world/              # cômodo, personagem (slots + glTF), animator, câmera, props
     ui/                 # NeedsHUD, CreatorUI (só observação / input de dados)
   scenes/boot/Main.tscn # cena jogável (creator → lote)
   tests/                # runner headless + suites
   tools/                # capture_screenshot, bake_art_textures
 ```
 
-Fluxo: **Data → Systems → Scene nodes → UI**  
-Regras de negócio não ficam na UI nem em `_draw`.
+Fluxo: **Data → Systems → Scene nodes → UI**
 
 ## Testes headless
-
-**Por que não GUT neste estágio:** os sistemas críticos (`NeedSystem`, `ActionQueue`, `UtilityBrain`, `TraitSet`) são `RefCounted` puros, sem dependência de árvore de cena. Um runner `-s` evita addon externo. GUT pode entrar depois se a suíte crescer.
 
 ```bash
 godot --headless --path . -s res://tests/run_tests.gd
 ```
 
-Cobre: necessidades, fila, JSON (incl. traços/aparência), integração need+ação, creator/perfil/traços, Utility AI (score, idle-only, whim, decay por traço).
+Cobre necessidades, fila, catálogo/assets, gerador (mesma seed), 4 glTF bodies + AnimationPlayer Idle/Walk, mapa de animações, E2E facing/ações.
 
-### O que só valida no editor (máquina local)
+### O que só valida no editor
 
-- Órbita/zoom/pan da câmera e “feel” do clique
-- Preview visual do creator (troca de cabelo/olhos/cores) e leitura do 2º Sim
-- Confirmar visualmente que o **rosto** aponta para a direção do movimento (convenção −Z)
-- Timing real das decisões da IA, bob e duração das ações (barra de fome sobe ao terminar Comer)
-- Highlight dos objetos e conforto da UI em tela cheia
-- Sombras / MSAA
+- Escala/orientação (−Z) e pivô dos glTF no cômodo
+- Preview do creator ao trocar corpo / Sortear
+- Clips Idle/Walk/Wave e poses de sentar/dormir visualmente
+- Conflito visual atlas PBR × toon/outline — **não alteramos materiais dos glTF aqui**
+- Feel de câmera, highlight, HUD
 
 ## Arte (direção híbrida)
 
@@ -130,7 +138,7 @@ Paleta, shaders e texturas pixeladas vivem fora da lógica de sim (`src/sim` nã
 | **Materiais** | `src/art/art_materials.gd` — aplica toon + outline; face usa atlas nearest sem hull no quad |
 | **Ligação mínima** | `PrimitiveFactory`, `RoomBuilder`, `ChibiCharacter`, `scenes/boot/main.gd` (luz/ambiente) |
 
-Estilo alvo (GDD): corpo/cenário chibi limpo com outline + rosto mais expressivo inspirado em textura PS1, sem jitter pesado.
+Estilo alvo (GDD): corpo/cenário chibi limpo com outline + rosto mais expressivo inspirado em textura PS1, sem jitter pesado. Slots CAS (`SlotHair`, `SlotFace`, …) e `art_params` permitem a arte iterar sem mudar a lógica. Frente do personagem: **−Z**.
 
 ```bash
 # Exportar PNGs das texturas geradas (opcional)
@@ -143,16 +151,21 @@ godot --headless --path . -s res://tools/bake_art_textures.gd -- --out=/tmp/low-
 - Proximidade do cartão facial (nearest) vs. aliasing
 - Conforto da iluminação sol + fill em monitores diferentes
 
-## Assets e licenças
+## Créditos de assets
 
-Nenhum asset de terceiros. Personagem, cômodo e props são **primitivas geradas em código**; texturas e materiais de arte também são gerados/definidos no repo (`TextureBaker` / shaders / `palette.json`). Slots CAS (`SlotHair`, `SlotFace`, …) e `art_params` permitem a arte iterar sem mudar a lógica.
+| Pacote | Caminho | Notas |
+|---|---|---|
+| Personagens Female/Male 1–2 (glTF + atlas) | `assets/characters/bodies/` | **Licença a confirmar pelo usuário** (provável CC0). Não afirmar CC0 até o usuário validar a origem. |
+| Primitivas / texturas / shaders | `PrimitiveFactory`, `TextureBaker`, `assets/shaders/` | Código e arte gerada no projeto |
+
+Os glTF usam material PBR + atlas embutido; este código só instancia a cena e toca `AnimationPlayer`, sem editar materiais (compatível com toon/outline do PR de arte nas primitivas).
 
 ## Próximos passos (roadmap)
 
-1. **E6** — Social + relação
-2. **E7** — Eventos espontâneos
-3. **E8** — Carreira stub
-4. Seguir E9→E11 conforme o GDD do projeto
+1. **E6** — Social + relação  
+2. **E7** — Eventos espontâneos  
+3. Clips dedicados para comer/dormir/sentar (ou Mixamo)  
+4. E8→E11 conforme o GDD  
 
 ## Créditos
 

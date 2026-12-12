@@ -30,6 +30,10 @@ func _run() -> void:
 		["Need+Action integration", load("res://tests/test_need_action_integration.gd"), "sync", true],
 		["Creator+Traits", load("res://tests/test_creator_and_traits.gd"), "sync", true],
 		["UtilityBrain", load("res://tests/test_utility_brain.gd"), "sync", true],
+		["CharacterGenerator", load("res://tests/test_character_generator.gd"), "sync", true],
+		["AssetCatalog", load("res://tests/test_asset_catalog.gd"), "sync", true],
+		["ActionAnimMap", load("res://tests/test_action_anim_map.gd"), "sync", true],
+		["GltfBodies", load("res://tests/test_gltf_bodies.gd"), "sync", true],
 		["Facing+Action E2E", load("res://tests/test_facing_and_action_e2e.gd"), "async", true],
 		["ArtPalette", load("res://tests/test_art_palette.gd"), "sync", false],
 	]

@@ -1,15 +1,15 @@
 extends Node3D
-## Cena principal: creator → 1 Sim jogável + 1 NPC autônomo + cômodo + UI.
+## Cena principal: creator → 1 Sim jogável + N NPCs aleatórios + cômodo + UI.
 
 var _player: SimController
-var _npc: SimController
+var _npcs: Array[SimController] = []
 var _player_body: ChibiCharacter
-var _npc_body: ChibiCharacter
 var _creator: CreatorUI
 var _hud: NeedsHUD
 var _clicker: ClickController
 var _orbit: OrbitCamera
 var _objects: Array = []
+var _generator := CharacterGenerator.new()
 
 
 func _ready() -> void:
@@ -22,26 +22,12 @@ func _ready() -> void:
 	_player_body.position = Vector3(0.0, 0.0, 0.5)
 	add_child(_player_body)
 
-	_npc_body = ChibiCharacter.new()
-	_npc_body.name = "SimNPC"
-	_npc_body.position = Vector3(1.6, 0.0, 1.2)
-	add_child(_npc_body)
-
 	_player = SimController.new()
 	_player.name = "PlayerController"
 	add_child(_player)
 	_player.set_world_root(self)
 
-	_npc = SimController.new()
-	_npc.name = "NpcController"
-	add_child(_npc)
-	_npc.set_world_root(self)
-
-	# Preview do creator no corpo do jogador; NPC já nasce com preset.
-	var npc_profile := CharacterProfile.make_npc_roommate()
-	_npc.setup(_npc_body, DataRegistry.need_defs, npc_profile)
-	## NPC espera o creator terminar para começar a agir (evita competir na intro).
-	_npc.brain.enabled = false
+	_spawn_random_npcs(false)
 
 	_orbit = OrbitCamera.new()
 	_orbit.name = "OrbitCamera"
@@ -77,10 +63,13 @@ func _ready() -> void:
 	_creator.bind_preview(_player_body)
 	_creator.confirmed.connect(_on_creator_confirmed)
 
-	EventBus.status_message.emit("Crie seu Sim para começar. O colega Lila entra depois com IA autônoma.")
+	EventBus.status_message.emit(
+		"Crie seu Sim (Sortear/R). Depois: %d NPC(s) aleatório(s) com Utility AI."
+		% DataRegistry.random_npc_count()
+	)
 	print(
-		"Low Life: cena principal pronta (creator + 2 Sims + cômodo). Objetos=%d"
-		% _objects.size()
+		"Low Life: cena pronta (creator + %d NPCs + cômodo). Objetos=%d"
+		% [_npcs.size(), _objects.size()]
 	)
 
 	## Em headless (smoke/CI), confirma o creator automaticamente para exercitar IA.
@@ -89,6 +78,45 @@ func _ready() -> void:
 		_on_creator_confirmed(_creator.build_profile())
 		_creator.visible = false
 		_creator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _spawn_random_npcs(enable_brains: bool) -> void:
+	## Remove NPCs anteriores se re-spawnar.
+	for ctrl in _npcs:
+		if is_instance_valid(ctrl):
+			var b = ctrl.body
+			ctrl.queue_free()
+			if b and is_instance_valid(b):
+				b.queue_free()
+	_npcs.clear()
+
+	var count := DataRegistry.random_npc_count()
+	var seed_base := DataRegistry.npc_seed_base()
+	var points := DataRegistry.npc_spawn_points()
+	var profiles := _generator.generate_many(count, seed_base, DataRegistry)
+
+	for i in profiles.size():
+		var profile: CharacterProfile = profiles[i]
+		var body := ChibiCharacter.new()
+		body.name = "SimNPC_%d" % (i + 1)
+		var point := Vector3(1.6 + i * 0.8, 0.0, 1.2)
+		if i < points.size():
+			var p: Array = points[i]
+			point = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		body.position = point
+		add_child(body)
+
+		var ctrl := SimController.new()
+		ctrl.name = "NpcController_%d" % (i + 1)
+		add_child(ctrl)
+		ctrl.set_world_root(self)
+		ctrl.setup(body, DataRegistry.need_defs, profile)
+		ctrl.brain.enabled = enable_brains
+		_npcs.append(ctrl)
+		print(
+			"Low Life: NPC spawn seed=%d name=%s traits=%s"
+			% [profile.generation_seed, profile.display_name, ",".join(Array(profile.trait_ids))]
+		)
 
 
 func _on_creator_confirmed(profile: CharacterProfile) -> void:
@@ -103,21 +131,23 @@ func _on_creator_confirmed(profile: CharacterProfile) -> void:
 	_clicker.set_process(true)
 	_clicker.set_process_unhandled_input(true)
 
-	if _npc.brain:
-		_npc.brain.enabled = true
-		## Baixa necessidades do NPC um pouco para a IA agir cedo no smoke/playtest.
-		_npc.needs.set_value(&"hunger", 28.0)
-		_npc.needs.set_value(&"energy", 32.0)
-		_npc.needs.set_value(&"fun", 30.0)
+	var npc_names: PackedStringArray = PackedStringArray()
+	for ctrl in _npcs:
+		if ctrl.brain:
+			ctrl.brain.enabled = true
+			ctrl.needs.set_value(&"hunger", 28.0)
+			ctrl.needs.set_value(&"energy", 32.0)
+			ctrl.needs.set_value(&"fun", 30.0)
+		npc_names.append(ctrl.display_name)
 
 	var trait_text := ", ".join(Array(profile.trait_ids)) if profile.trait_ids.size() > 0 else "nenhum"
 	EventBus.status_message.emit(
-		"%s entrou na casa (traços: %s). Lila age sozinha. Clique move/enfileira; X cancela o meio."
-		% [profile.display_name, trait_text]
+		"%s entrou (traços: %s). NPCs: %s. Clique move/enfileira; X cancela o meio."
+		% [profile.display_name, trait_text, ", ".join(npc_names)]
 	)
 	print(
-		"Low Life: creator confirmado — player=%s npc=%s traits=%s"
-		% [profile.display_name, _npc.display_name, trait_text]
+		"Low Life: creator confirmado — player=%s npcs=%s"
+		% [profile.display_name, ", ".join(npc_names)]
 	)
 
 
