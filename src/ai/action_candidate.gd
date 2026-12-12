@@ -7,6 +7,8 @@ var target: Node3D
 var score: float = 0.0
 var reason: String = ""
 var is_whim: bool = false
+## Metadados opcionais (ex.: conversa social).
+var payload: Dictionary = {}
 
 
 func _init(
@@ -24,4 +26,8 @@ func _init(
 
 
 func to_queued_action() -> QueuedAction:
-	return QueuedAction.new(interaction, target)
+	var action := QueuedAction.new(interaction, target)
+	action.payload = payload.duplicate(true)
+	if payload.has("topic_id") and interaction != null:
+		action.label = interaction.display_name
+	return action

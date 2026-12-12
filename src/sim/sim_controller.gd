@@ -18,6 +18,8 @@ var queue: ActionQueue
 var traits: TraitSet = TraitSet.new()
 var brain: UtilityBrain
 var world_root: Node3D
+## Opcional: diretor social (conversas / amizade).
+var social: SocialDirector
 
 var _move_target: Vector3 = Vector3.ZERO
 var _has_move_target: bool = false
@@ -56,6 +58,10 @@ func setup(p_body: CharacterBody3D, need_defs: Dictionary, profile: CharacterPro
 
 func set_world_root(root: Node3D) -> void:
 	world_root = root
+
+
+func set_social_director(director: SocialDirector) -> void:
+	social = director
 
 
 func apply_profile(profile: CharacterProfile) -> void:
@@ -120,6 +126,8 @@ func cancel_middle_action() -> void:
 func get_action_stand_point(action: QueuedAction) -> Vector3:
 	if action == null or action.target == null:
 		return body.global_position if body else Vector3.ZERO
+	if action.is_social() and social != null:
+		return social.get_social_stand_point(body, action.target)
 	if action.target.has_method("get_interaction_point"):
 		return action.target.get_interaction_point()
 	return action.target.global_position
@@ -133,6 +141,12 @@ func _update_autonomous(delta: float) -> void:
 	if world_root != null:
 		interactables = world_root.get_tree().get_nodes_in_group("interactables")
 	var choice := brain.tick(delta, needs, traits, queue, interactables)
+	## Candidato social via Utility (NPCs conversam entre si).
+	if social != null and (choice == null or not _is_urgent_need_choice(choice)):
+		var social_choice := social.evaluate_ai_social_candidates(self)
+		if social_choice != null:
+			if choice == null or social_choice.score > choice.score * 0.92:
+				choice = social_choice
 	if choice == null or choice.interaction == null:
 		return
 	queue.enqueue(choice.to_queued_action())
@@ -141,6 +155,18 @@ func _update_autonomous(delta: float) -> void:
 	EventBus.status_message.emit(msg)
 	EventBus.ai_chose_action.emit(sim_id, choice.interaction.display_name, choice.score, choice.is_whim)
 	print(msg)
+
+
+func _is_urgent_need_choice(choice: ActionCandidate) -> bool:
+	if choice == null or choice.interaction == null or needs == null:
+		return false
+	for need_key in choice.interaction.need_effects.keys():
+		var need_id := StringName(str(need_key))
+		if float(choice.interaction.need_effects[need_key]) <= 0.0:
+			continue
+		if needs.is_critical(need_id) or needs.is_low(need_id):
+			return true
+	return false
 
 
 func _update_action(delta: float) -> void:
@@ -195,6 +221,8 @@ func _begin_interaction(action: QueuedAction) -> void:
 		body.play_action_anim(action.interaction.id, action.target)
 	elif body and body.has_method("play_busy"):
 		body.play_busy(true)
+	if action != null:
+		EventBus.interaction_begun.emit(sim_id, action.label)
 
 
 func _finish_current_action() -> void:
@@ -207,7 +235,8 @@ func _finish_current_action() -> void:
 		body.stop_action_anim()
 	elif body and body.has_method("play_busy"):
 		body.play_busy(false)
-	if action != null and action.interaction != null:
+	## Conversas: efeitos de necessidade vêm do SocialDirector (tópico + outcome).
+	if action != null and action.interaction != null and not action.is_social():
 		needs.apply_effects(action.interaction.need_effects)
 	queue.complete_current()
 

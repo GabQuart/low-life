@@ -46,6 +46,15 @@
         "hygiene": 30.0
       },
       "object_tags": ["sink"]
+    },
+    {
+      "id": "converse",
+      "display_name": "Conversar",
+      "duration_seconds": 3.2,
+      "need_effects": {
+        "social": 10.0
+      },
+      "object_tags": ["sim"]
     }
   ]
 }

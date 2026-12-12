@@ -41,7 +41,14 @@
       "pose": "stand_use",
       "face_target": true,
       "awaits_dedicated_clip": true
+    },
+    "converse": {
+      "animation": "Talk",
+      "fallback_animation": "Wave",
+      "pose": "stand_use",
+      "face_target": true,
+      "awaits_dedicated_clip": true
     }
   },
-  "notes": "Clips Idle/Walk/Run/Wave/Yes/No vêm do glTF. eat/sleep/sit/watch_tv/wash usam Idle/Wave/Yes + pose procedural até haver clips dedicados."
+  "notes": "Clips Idle/Walk/Run/Wave/Yes/No vêm do glTF. eat/sleep/sit/watch_tv/wash/converse usam Idle/Wave/Yes/Talk + pose procedural até haver clips dedicados."
 }

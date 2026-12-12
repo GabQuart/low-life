@@ -1,0 +1,36 @@
+{
+  "min_value": 0.0,
+  "max_value": 100.0,
+  "default_value": 0.0,
+  "decay_per_game_hour": 0.35,
+  "decay_grace_game_hours": 2.0,
+  "interaction_cooldown_seconds": 12.0,
+  "conversation_duration_seconds": 3.2,
+  "approach_distance": 1.05,
+  "levels": [
+    {
+      "id": "unknown",
+      "display_name": "Desconhecido",
+      "min_value": 0.0,
+      "color": "#9AA3B2"
+    },
+    {
+      "id": "acquaintance",
+      "display_name": "Conhecido",
+      "min_value": 10.0,
+      "color": "#6E9CC8"
+    },
+    {
+      "id": "friend",
+      "display_name": "Amigo",
+      "min_value": 35.0,
+      "color": "#4CAF7A"
+    },
+    {
+      "id": "best_friend",
+      "display_name": "Melhor amigo",
+      "min_value": 70.0,
+      "color": "#E0A03D"
+    }
+  ]
+}

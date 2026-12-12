@@ -5,6 +5,8 @@ extends RefCounted
 var interaction: InteractionDef
 var target: Node3D
 var label: String = ""
+## Metadados de runtime (ex.: topic_id de conversa).
+var payload: Dictionary = {}
 
 
 func _init(p_interaction: InteractionDef = null, p_target: Node3D = null) -> void:
@@ -12,3 +14,7 @@ func _init(p_interaction: InteractionDef = null, p_target: Node3D = null) -> voi
 	target = p_target
 	if interaction != null:
 		label = interaction.display_name
+
+
+func is_social() -> bool:
+	return bool(payload.get("social", false))

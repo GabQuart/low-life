@@ -1,10 +1,11 @@
 class_name ClickController
 extends Node
-## Clique esquerdo: objeto → enfileira ação; chão → move o Sim.
+## Clique esquerdo: NPC → menu social; objeto → enfileira ação; chão → move o Sim.
 
 var camera: Camera3D
 var sim: SimController
 var world_root: Node3D
+var social: SocialDirector
 var _hovered: InteractableObject
 
 
@@ -12,6 +13,10 @@ func setup(p_camera: Camera3D, p_sim: SimController, p_world: Node3D) -> void:
 	camera = p_camera
 	sim = p_sim
 	world_root = p_world
+
+
+func set_social_director(director: SocialDirector) -> void:
+	social = director
 
 
 func _process(_delta: float) -> void:
@@ -27,10 +32,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_click() -> void:
+	if social and social.social_menu and social.social_menu.is_open():
+		return
 	var hit := _raycast_from_mouse()
 	if hit.is_empty():
 		return
 	var collider = hit.get("collider")
+
+	## Clique em outro Sim → menu de conversa.
+	if collider is CollisionObject3D and collider.is_in_group("sim_bodies"):
+		if social and sim and collider != sim.body:
+			var npc := social.find_controller_for_body(collider)
+			if npc != null and npc != sim:
+				social.open_menu_for_npc(npc)
+				return
+
 	if collider is InteractableObject:
 		var obj := collider as InteractableObject
 		var interaction := obj.get_primary_interaction()
@@ -70,5 +86,5 @@ func _raycast_from_mouse() -> Dictionary:
 	var to := from + camera.project_ray_normal(mouse) * 1000.0
 	var space := world_root.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.collision_mask = 1 | 4 ## world + interactable
+	query.collision_mask = 1 | 2 | 4 ## world + character + interactable
 	return space.intersect_ray(query)

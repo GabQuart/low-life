@@ -7,11 +7,15 @@ const TRAITS_PATH := "res://data/traits/traits.json"
 const APPEARANCE_PATH := "res://data/catalog/appearance.json"
 const NAMES_PATH := "res://data/catalog/names.json"
 const SPAWN_PATH := "res://data/world/spawn_config.json"
+const TOPICS_PATH := "res://data/social/topics.json"
+const FRIENDSHIP_PATH := "res://data/social/friendship.json"
 const ASSETS_ROOT := "res://assets/characters"
 
 var need_defs: Dictionary = {} ## StringName -> NeedDef
 var interaction_defs: Dictionary = {} ## StringName -> InteractionDef
 var trait_defs: Dictionary = {} ## StringName -> TraitDef
+var topic_defs: Dictionary = {} ## StringName -> TopicDef
+var friendship_config: FriendshipConfig = FriendshipConfig.new()
 var hair_styles: Dictionary = {} ## StringName -> Dictionary
 var eye_styles: Dictionary = {} ## StringName -> Dictionary
 var skin_tones: Dictionary = {} ## StringName -> Dictionary
@@ -32,6 +36,8 @@ func reload() -> void:
 	need_defs.clear()
 	interaction_defs.clear()
 	trait_defs.clear()
+	topic_defs.clear()
+	friendship_config = FriendshipConfig.new()
 	hair_styles.clear()
 	eye_styles.clear()
 	skin_tones.clear()
@@ -44,6 +50,8 @@ func reload() -> void:
 	_load_needs()
 	_load_interactions()
 	_load_traits()
+	_load_topics()
+	_load_friendship()
 	_load_appearance()
 	_load_names()
 	_load_spawn_config()
@@ -78,6 +86,24 @@ func get_interaction(id: StringName) -> InteractionDef:
 
 func get_trait(id: StringName) -> TraitDef:
 	return trait_defs.get(id) as TraitDef
+
+
+func get_topic(id: StringName) -> TopicDef:
+	return topic_defs.get(id) as TopicDef
+
+
+func all_topics() -> Array[TopicDef]:
+	var out: Array[TopicDef] = []
+	for def in topic_defs.values():
+		out.append(def as TopicDef)
+	return out
+
+
+func all_topic_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for key in topic_defs.keys():
+		ids.append(key)
+	return ids
 
 
 func get_hair_style(id: StringName) -> Dictionary:
@@ -230,6 +256,25 @@ func _load_traits() -> void:
 	for item in raw.get("traits", []):
 		var def := TraitDef.from_dictionary(item)
 		trait_defs[def.id] = def
+
+
+func _load_topics() -> void:
+	var raw := _read_json(TOPICS_PATH)
+	if raw.is_empty():
+		push_error("DataRegistry: falha ao ler %s" % TOPICS_PATH)
+		return
+	for item in raw.get("topics", []):
+		var def := TopicDef.from_dictionary(item)
+		topic_defs[def.id] = def
+
+
+func _load_friendship() -> void:
+	var raw := _read_json(FRIENDSHIP_PATH)
+	if raw.is_empty():
+		push_warning("DataRegistry: friendship.json ausente — usando defaults")
+		friendship_config = FriendshipConfig.from_dictionary({})
+		return
+	friendship_config = FriendshipConfig.from_dictionary(raw)
 
 
 func _load_appearance() -> void:
