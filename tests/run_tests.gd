@@ -31,6 +31,7 @@ func _run() -> void:
 		["Creator+Traits", load("res://tests/test_creator_and_traits.gd"), "sync", true],
 		["UtilityBrain", load("res://tests/test_utility_brain.gd"), "sync", true],
 		["Facing+Action E2E", load("res://tests/test_facing_and_action_e2e.gd"), "async", true],
+		["ArtPalette", load("res://tests/test_art_palette.gd"), "sync", false],
 	]
 
 	var total_passed := 0

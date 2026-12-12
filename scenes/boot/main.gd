@@ -124,18 +124,31 @@ func _on_creator_confirmed(profile: CharacterProfile) -> void:
 func _setup_environment() -> void:
 	var light := DirectionalLight3D.new()
 	light.name = "Sun"
-	light.rotation_degrees = Vector3(-45.0, 35.0, 0.0)
-	light.light_energy = 1.05
+	light.rotation_degrees = Vector3(-48.0, 38.0, 0.0)
+	light.light_color = ArtPalette.color("world", "sun_color", Color("FFF4E0"))
+	light.light_energy = ArtPalette.float_value("world", "sun_energy", 0.95)
 	light.shadow_enabled = true
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(light)
+
+	# Fill suave para o lado sombra (clima diorama agradável).
+	var fill := DirectionalLight3D.new()
+	fill.name = "Fill"
+	fill.rotation_degrees = Vector3(-25.0, -120.0, 0.0)
+	fill.light_color = Color("D8E8F2")
+	fill.light_energy = 0.28
+	fill.shadow_enabled = false
+	add_child(fill)
 
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("E6E0D4")
+	env.background_color = ArtPalette.color("world", "background", Color("E8F0F4"))
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("D8D2C6")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = ArtPalette.color("world", "ambient", Color("D5E4EC"))
+	env.ambient_light_energy = ArtPalette.float_value("world", "ambient_energy", 0.62)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	env.ssao_enabled = false
 	world_env.environment = env
 	add_child(world_env)

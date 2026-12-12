@@ -1,8 +1,7 @@
 class_name ChibiCharacter
 extends CharacterBody3D
-## Boneco chibi low poly com slots de customização nomeados.
+## Boneco chibi low poly com slots de customização + materiais de arte híbrida.
 ## Convenção Godot: a frente do personagem é -Z (mesma do look_at / basis).
-## Arte pode trocar meshes/materiais nos slots depois; a lógica só aplica params.
 
 ## Nomes estáveis dos slots (contrato para a direção de arte).
 const SLOT_SKIN := "SlotSkin"
@@ -11,6 +10,7 @@ const SLOT_EYE_L := "SlotEyeL"
 const SLOT_EYE_R := "SlotEyeR"
 const SLOT_TOP := "SlotTop"
 const SLOT_BOTTOM := "SlotBottom"
+const SLOT_FACE := "SlotFace"
 
 ## Frente visual no espaço local (Godot forward).
 const FACE_FORWARD := Vector3(0.0, 0.0, -1.0)
@@ -30,6 +30,7 @@ var _slot_eye_l: MeshInstance3D
 var _slot_eye_r: MeshInstance3D
 var _slot_top: MeshInstance3D
 var _slot_bottom: MeshInstance3D
+var _slot_face: MeshInstance3D
 
 
 func _ready() -> void:
@@ -87,6 +88,8 @@ func get_slot(slot_name: String) -> MeshInstance3D:
 			return _slot_top
 		SLOT_BOTTOM:
 			return _slot_bottom
+		SLOT_FACE:
+			return _slot_face
 	return null
 
 
@@ -108,37 +111,58 @@ func _build_visual() -> void:
 	visual_root.name = "Visual"
 	add_child(visual_root)
 
+	var pants := ArtPalette.color("character", "pants")
+	var shirt := ArtPalette.color("character", "shirt")
+	var skin := ArtPalette.color("character", "skin")
+	var hair_c := ArtPalette.color("character", "hair")
+
 	# Proporção chibi: cabeça ~45% da altura. Rosto em -Z (frente Godot).
-	_slot_bottom = PrimitiveFactory.make_box_mesh(Vector3(0.28, 0.28, 0.28), Color("3A4A6B"))
+	_slot_bottom = PrimitiveFactory.make_box_mesh(Vector3(0.28, 0.28, 0.28), pants)
 	_slot_bottom.name = SLOT_BOTTOM
 	_slot_bottom.position = Vector3(0.0, 0.16, 0.0)
 	visual_root.add_child(_slot_bottom)
 
-	_slot_top = PrimitiveFactory.make_box_mesh(Vector3(0.42, 0.38, 0.28), Color("3A7CA5"))
+	_slot_top = PrimitiveFactory.make_box_mesh(Vector3(0.42, 0.38, 0.28), shirt)
 	_slot_top.name = SLOT_TOP
 	_slot_top.position = Vector3(0.0, 0.45, 0.0)
 	visual_root.add_child(_slot_top)
 
-	_slot_skin = PrimitiveFactory.make_sphere_mesh(0.28, Color("F2D6B3"), 6)
+	_slot_skin = PrimitiveFactory.make_sphere_mesh(0.28, skin, 6, true)
 	_slot_skin.name = SLOT_SKIN
 	_slot_skin.position = Vector3(0.0, 0.88, 0.0)
 	visual_root.add_child(_slot_skin)
 
+	# Cartão facial expressivo na frente local (-Z). Quad default olha +Z → gira 180°.
+	_slot_face = PrimitiveFactory.make_face_plane(Vector2(0.50, 0.50))
+	_slot_face.name = SLOT_FACE
+	_slot_face.position = Vector3(0.0, 0.86, -0.26)
+	_slot_face.rotation_degrees.y = 180.0
+	_slot_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual_root.add_child(_slot_face)
+
 	# Cabelo levemente para trás (+Z) — nuca.
-	_slot_hair = PrimitiveFactory.make_box_mesh(Vector3(0.52, 0.18, 0.42), Color("2B2B2B"))
+	_slot_hair = PrimitiveFactory.make_box_mesh(Vector3(0.52, 0.18, 0.42), hair_c)
 	_slot_hair.name = SLOT_HAIR
 	_slot_hair.position = Vector3(0.0, 1.05, 0.02)
 	visual_root.add_child(_slot_hair)
 
-	# Olhos na frente local (-Z).
-	_slot_eye_l = PrimitiveFactory.make_sphere_mesh(0.05, Color("1A1A1A"), 4)
+	# Franja na frente (-Z).
+	var bang := PrimitiveFactory.make_box_mesh(Vector3(0.48, 0.12, 0.16), hair_c)
+	bang.name = "HairBang"
+	bang.position = Vector3(0.0, 1.02, -0.16)
+	visual_root.add_child(bang)
+
+	# Slots de olho preservados para CAS/API; o cartão facial carrega a expressão.
+	_slot_eye_l = PrimitiveFactory.make_sphere_mesh(0.05, Color("1A1A1A"), 4, false)
 	_slot_eye_l.name = SLOT_EYE_L
 	_slot_eye_l.position = Vector3(-0.09, 0.90, -0.22)
+	_slot_eye_l.visible = false
 	visual_root.add_child(_slot_eye_l)
 
-	_slot_eye_r = PrimitiveFactory.make_sphere_mesh(0.05, Color("1A1A1A"), 4)
+	_slot_eye_r = PrimitiveFactory.make_sphere_mesh(0.05, Color("1A1A1A"), 4, false)
 	_slot_eye_r.name = SLOT_EYE_R
 	_slot_eye_r.position = Vector3(0.09, 0.90, -0.22)
+	_slot_eye_r.visible = false
 	visual_root.add_child(_slot_eye_r)
 
 	var shadow := Decal.new()
@@ -208,21 +232,22 @@ func _rebuild_eyes() -> void:
 
 	_slot_eye_l.position = Vector3(-spacing, height, -forward)
 	_slot_eye_r.position = Vector3(spacing, height, -forward)
+	# Expressão fica no SlotFace; esferas só mantêm o contrato CAS.
+	_slot_eye_l.visible = false
+	_slot_eye_r.visible = false
 
 
 func _set_mesh_color(mesh_instance: MeshInstance3D, color: Color) -> void:
 	if mesh_instance == null:
 		return
-	var mat := mesh_instance.material_override as StandardMaterial3D
-	if mat == null:
-		mat = StandardMaterial3D.new()
-		mat.roughness = 0.85
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	var current := mesh_instance.material_override
+	if current is ShaderMaterial:
+		var mat := (current as ShaderMaterial).duplicate() as ShaderMaterial
+		mat.set_shader_parameter("albedo_color", color)
 		mesh_instance.material_override = mat
-	else:
-		mat = mat.duplicate() as StandardMaterial3D
-		mesh_instance.material_override = mat
-	mat.albedo_color = color
+		return
+	# Fallback / criação com material de arte (toon + outline).
+	mesh_instance.material_override = ArtMaterials.solid(color, true)
 
 
 func _make_blob_texture() -> Texture2D:
