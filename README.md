@@ -43,6 +43,7 @@ godot --headless --path . -s res://tests/run_tests.gd
 | **Creator** | Ciclar **corpo** / cabelo / cor / olhos / pele / roupa; traços; **Sortear (R)**; **Entrar na casa** |
 | **Clique esquerdo** no chão | Seu Sim anda até o ponto |
 | **Clique esquerdo** em um objeto | Enfileira a ação principal (comer, dormir, etc.) |
+| **Clique esquerdo** em um NPC | Abre o menu social (assuntos de conversa) |
 | **Botão direito** + arrastar | Órbita da câmera |
 | **Botão do meio** + arrastar | Pan da câmera |
 | **Scroll** | Zoom |
@@ -50,7 +51,7 @@ godot --headless --path . -s res://tests/run_tests.gd
 
 Objetos no cômodo: geladeira, cama, sofá, TV, pia.
 
-NPCs aleatórios (quantidade em `data/world/spawn_config.json`) usam o mesmo gerador com seed e Utility AI. A fila do jogador no seu Sim sempre manda.
+NPCs aleatórios (quantidade em `data/world/spawn_config.json`) usam o mesmo gerador com seed e Utility AI. A fila do jogador no seu Sim sempre manda. NPCs também podem **conversar entre si** quando a necessidade Social está baixa.
 
 ## Como usar o creator
 
@@ -71,8 +72,22 @@ Mapa em `data/animations/action_anim_map.json` (ação → clip + pose).
 | Reação ao concluir | `Wave` (ou procedural `react`) |
 | Comer / TV / pia | `Idle_Hold` / `Yes` + pose em pé (**aguarda clip dedicado**) |
 | Sentar / dormir | `Idle` + pose procedural no sofá/cama (**aguarda clip dedicado**) |
+| Conversar | `Talk` / fallback `Wave` + pose em pé + balões de fala |
 
 Trocar para Mixamo/outros clips = editar o JSON, sem mexer na lógica do `SimController`.
+
+## Social e amizade (E6)
+
+Dados em `data/social/`:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `topics.json` | Assuntos (clima, comida, trabalho, piadas, fofoca, hobbies, sonhos, elogio, flerte) com falas PT-BR, efeitos de necessidade, afinidade por traço |
+| `friendship.json` | Níveis (Desconhecido → Conhecido → Amigo → Melhor amigo), decaimento, cooldown |
+
+Fluxo do jogador: clicar no NPC → escolher assunto → Sim anda até perto → os dois se viram → balões + animação → resultado (boa/neutra/ruim) altera amizade e Social.
+
+Painel **Amigos** (canto superior direito) mostra nível + barra de progresso; sobe de nível com feedback visual. `RelationshipStore` é serializável (`to_dictionary` / `from_dictionary`) para o save futuro (E10). Sinais no `EventBus`: `conversation_*`, `friendship_changed`, `friendship_level_changed`.
 
 ## O que este protótipo cobre
 
@@ -81,17 +96,18 @@ Trocar para Mixamo/outros clips = editar o JSON, sem mexer na lógica do `SimCon
 | **E0–E3** | Bootstrap, andante, necessidades, fila |
 | **E4 — Creator v0** | Nome, corpo/slots, traços, sorteio |
 | **E5 — Autônomo** | Utility AI em N NPCs aleatórios |
+| **E6 — Social** | Conversas, amizade, UI, NPCs autônomos conversando |
 | **NPCs + assets** | Gerador com seed, scan de `assets/characters/`, bodies glTF |
 | **Animações** | Clips glTF + poses procedurais mapeadas em dados |
 
-Ainda não: social (E6), eventos (E7), carreira (E8), build (E9), save/load (E10).
+Ainda não: eventos (E7), carreira (E8), build (E9), save/load (E10).
 
 ## Estrutura do projeto
 
 ```text
 res://
   project.godot
-  data/                 # SÓ DADOS (JSON) — needs, interactions, traits, appearance, names, spawn, anim map, art/palette
+  data/                 # SÓ DADOS (JSON) — needs, interactions, traits, social/, appearance, names, spawn, anim map, art/palette
   assets/
     shaders/            # toon flat + outline hull
     characters/         # bodies glTF + slots (escaneados automaticamente)
@@ -99,10 +115,11 @@ res://
     art/                # ArtPalette, TextureBaker, ArtMaterials
     core/               # EventBus, GameClock, DataRegistry (autoloads)
     sim/                # NeedSystem, ActionQueue, SimController
+    social/             # RelationshipStore, ConversationResolver, SocialDirector, TopicDef
     cas/                # Appearance, Generator, AssetCatalog, Traits, Profile
     ai/                 # UtilityBrain, ActionCandidate
-    world/              # cômodo, personagem (slots + glTF), animator, câmera, props
-    ui/                 # NeedsHUD, CreatorUI (só observação / input de dados)
+    world/              # cômodo, personagem (slots + glTF), animator, câmera, props, SpeechBubble
+    ui/                 # NeedsHUD, CreatorUI, SocialMenu, FriendsPanel
   scenes/boot/Main.tscn # cena jogável (creator → lote)
   tests/                # runner headless + suites
   tools/                # capture_screenshot, bake_art_textures
@@ -116,13 +133,20 @@ Fluxo: **Data → Systems → Scene nodes → UI**
 godot --headless --path . -s res://tests/run_tests.gd
 ```
 
-Cobre necessidades, fila, catálogo/assets, gerador (mesma seed), 4 glTF bodies + AnimationPlayer Idle/Walk, mapa de animações, E2E facing/ações.
+Cobre necessidades, fila, catálogo/assets, gerador (mesma seed), 4 glTF bodies + AnimationPlayer Idle/Walk, mapa de animações, E2E facing/ações, **social** (níveis, afinidade, cooldown, decaimento).
+
+Smoke social da Main:
+
+```bash
+godot --headless --path . -s res://tests/smoke_main_social.gd
+```
 
 ### O que só valida no editor
 
 - Escala/orientação (−Z) e pivô dos glTF no cômodo
 - Preview do creator ao trocar corpo / Sortear
 - Clips Idle/Walk/Wave e poses de sentar/dormir visualmente
+- Menu social, balões de fala e flash de amizade
 - Conflito visual atlas PBR × toon/outline — **não alteramos materiais dos glTF aqui**
 - Feel de câmera, highlight, HUD
 
@@ -162,9 +186,9 @@ Os glTF usam material PBR + atlas embutido; este código só instancia a cena e 
 
 ## Próximos passos (roadmap)
 
-1. **E6** — Social + relação  
-2. **E7** — Eventos espontâneos  
-3. Clips dedicados para comer/dormir/sentar (ou Mixamo)  
+1. **E7** — Eventos espontâneos  
+2. Clips dedicados para comer/dormir/sentar/conversar (ou Mixamo)  
+3. **E10** — Save/load (já serializa amizades)  
 4. E8→E11 conforme o GDD  
 
 ## Créditos

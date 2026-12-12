@@ -37,6 +37,7 @@ func _run() -> void:
 		["Facing+Action E2E", load("res://tests/test_facing_and_action_e2e.gd"), "async", true],
 		["ArtPalette", load("res://tests/test_art_palette.gd"), "sync", false],
 		["GameClockConfig", load("res://tests/test_game_clock_config.gd"), "sync", true],
+		["SocialSystem", load("res://tests/test_social_system.gd"), "sync", true],
 	]
 
 	var total_passed := 0

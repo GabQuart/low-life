@@ -1,11 +1,14 @@
 extends Node3D
-## Cena principal: creator → 1 Sim jogável + N NPCs aleatórios + cômodo + UI.
+## Cena principal: creator → 1 Sim jogável + N NPCs aleatórios + cômodo + UI + social.
 
 var _player: SimController
 var _npcs: Array[SimController] = []
 var _player_body: ChibiCharacter
 var _creator: CreatorUI
 var _hud: NeedsHUD
+var _friends: FriendsPanel
+var _social_menu: SocialMenu
+var _social: SocialDirector
 var _clicker: ClickController
 var _orbit: OrbitCamera
 var _objects: Array = []
@@ -17,6 +20,11 @@ func _ready() -> void:
 	var built := RoomBuilder.build(self)
 	_objects = built["objects"]
 
+	_social = SocialDirector.new()
+	_social.name = "SocialDirector"
+	add_child(_social)
+	_social.setup(DataRegistry.friendship_config)
+
 	_player_body = ChibiCharacter.new()
 	_player_body.name = "SimPlayer"
 	_player_body.position = Vector3(0.0, 0.0, 0.5)
@@ -26,6 +34,7 @@ func _ready() -> void:
 	_player.name = "PlayerController"
 	add_child(_player)
 	_player.set_world_root(self)
+	_player.set_social_director(_social)
 
 	_spawn_random_npcs(false)
 
@@ -42,6 +51,7 @@ func _ready() -> void:
 	add_child(_clicker)
 	await get_tree().process_frame
 	_clicker.setup(_orbit.get_camera(), null, self)
+	_clicker.set_social_director(_social)
 	_clicker.set_process(false)
 	_clicker.set_process_unhandled_input(false)
 
@@ -52,6 +62,21 @@ func _ready() -> void:
 	_hud.name = "NeedsHUD"
 	hud_layer.add_child(_hud)
 	_hud.visible = false
+
+	_friends = FriendsPanel.new()
+	_friends.name = "FriendsPanel"
+	hud_layer.add_child(_friends)
+	_friends.visible = false
+
+	var social_layer := CanvasLayer.new()
+	social_layer.name = "SocialLayer"
+	social_layer.layer = 20
+	add_child(social_layer)
+	_social_menu = SocialMenu.new()
+	_social_menu.name = "SocialMenu"
+	social_layer.add_child(_social_menu)
+
+	_social.set_ui(_social_menu, _friends)
 
 	var creator_layer := CanvasLayer.new()
 	creator_layer.name = "CreatorLayer"
@@ -64,11 +89,11 @@ func _ready() -> void:
 	_creator.confirmed.connect(_on_creator_confirmed)
 
 	EventBus.status_message.emit(
-		"Crie seu Sim (Sortear/R). Depois: %d NPC(s) aleatório(s) com Utility AI."
+		"Crie seu Sim (Sortear/R). Depois: %d NPC(s) + conversas sociais."
 		% DataRegistry.random_npc_count()
 	)
 	print(
-		"Low Life: cena pronta (creator + %d NPCs + cômodo). Objetos=%d"
+		"Low Life: cena pronta (creator + %d NPCs + social + cômodo). Objetos=%d"
 		% [_npcs.size(), _objects.size()]
 	)
 
@@ -110,9 +135,12 @@ func _spawn_random_npcs(enable_brains: bool) -> void:
 		ctrl.name = "NpcController_%d" % (i + 1)
 		add_child(ctrl)
 		ctrl.set_world_root(self)
+		ctrl.set_social_director(_social)
 		ctrl.setup(body, DataRegistry.need_defs, profile)
 		ctrl.brain.enabled = enable_brains
 		_npcs.append(ctrl)
+		if _social:
+			_social.register_sim(ctrl)
 		print(
 			"Low Life: NPC spawn seed=%d name=%s traits=%s"
 			% [profile.generation_seed, profile.display_name, ",".join(Array(profile.trait_ids))]
@@ -121,11 +149,16 @@ func _spawn_random_npcs(enable_brains: bool) -> void:
 
 func _on_creator_confirmed(profile: CharacterProfile) -> void:
 	_player.setup(_player_body, DataRegistry.need_defs, profile)
+	_player.set_social_director(_social)
 	_player_body.name = "Sim_%s" % profile.display_name
+	if _social:
+		_social.set_player(_player)
 
 	_hud.visible = true
 	_hud.bind_initial_values(_player.needs)
 	_hud.set_title("%s — Necessidades" % profile.display_name)
+	_friends.visible = true
+	_friends.refresh(_player.sim_id, _social.sims if _social else [])
 
 	_clicker.sim = _player
 	_clicker.set_process(true)
@@ -135,16 +168,18 @@ func _on_creator_confirmed(profile: CharacterProfile) -> void:
 	for ctrl in _npcs:
 		if ctrl.brain:
 			ctrl.brain.enabled = true
-			## Mantém defaults do catálogo (altos); não zerar needs no spawn.
+			## Mantém defaults do catálogo (altos); não zerar needs no spawn (PR 6).
 		npc_names.append(ctrl.display_name)
+		if _social:
+			_social.register_sim(ctrl)
 
 	var trait_text := ", ".join(Array(profile.trait_ids)) if profile.trait_ids.size() > 0 else "nenhum"
 	EventBus.status_message.emit(
-		"%s entrou (traços: %s). NPCs: %s. Clique move/enfileira; X cancela o meio."
+		"%s entrou (traços: %s). Clique num NPC para conversar. NPCs: %s."
 		% [profile.display_name, trait_text, ", ".join(npc_names)]
 	)
 	print(
-		"Low Life: creator confirmado — player=%s npcs=%s"
+		"Low Life: creator confirmado — player=%s npcs=%s social=on"
 		% [profile.display_name, ", ".join(npc_names)]
 	)
 

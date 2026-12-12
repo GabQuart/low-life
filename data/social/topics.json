@@ -1,0 +1,320 @@
+{
+  "topics": [
+    {
+      "id": "weather",
+      "display_name": "Clima",
+      "icon": "☁",
+      "duration_seconds": 2.8,
+      "base_friendship": 3.0,
+      "need_effects": { "social": 12.0 },
+      "trait_affinity": {
+        "extrovertido": 0.15,
+        "rabugento": -0.2,
+        "preguicoso": 0.05
+      },
+      "lines": {
+        "opener": [
+          "Que tempo esquisito hoje, né?",
+          "O céu tá um show!",
+          "Será que vai chover?"
+        ],
+        "good": [
+          "Concordo! Adoro esse clima.",
+          "Sim! Perfeito pra sair.",
+          "Verdade, bem aconchegante."
+        ],
+        "neutral": [
+          "Hmm, mais ou menos.",
+          "Ah, sei lá… normal.",
+          "Pode ser."
+        ],
+        "bad": [
+          "Odeio falar de clima.",
+          "Meh. Assunto furado.",
+          "Prefiro não comentar."
+        ]
+      }
+    },
+    {
+      "id": "food",
+      "display_name": "Comida",
+      "icon": "🍜",
+      "duration_seconds": 3.0,
+      "base_friendship": 4.0,
+      "need_effects": { "social": 10.0, "fun": 4.0 },
+      "trait_affinity": {
+        "preguicoso": 0.2,
+        "criativo": 0.1,
+        "rabugento": -0.1
+      },
+      "lines": {
+        "opener": [
+          "Você gosta de macarrão?",
+          "Tô com água na boca só de pensar em jantar.",
+          "Qual sua comida favorita?"
+        ],
+        "good": [
+          "Nossa, eu também! Delícia.",
+          "Bora cozinhar juntos um dia!",
+          "Agora fiquei com fome de verdade."
+        ],
+        "neutral": [
+          "Como de tudo um pouco.",
+          "Até que vai.",
+          "Depende do dia."
+        ],
+        "bad": [
+          "Não misturo amizade com comida.",
+          "Assunto enjoado.",
+          "Prefiro não falar de comida agora."
+        ]
+      }
+    },
+    {
+      "id": "work",
+      "display_name": "Trabalho",
+      "icon": "💼",
+      "duration_seconds": 3.0,
+      "base_friendship": 2.0,
+      "need_effects": { "social": 8.0, "energy": -2.0 },
+      "trait_affinity": {
+        "rabugento": 0.15,
+        "preguicoso": -0.25,
+        "extrovertido": 0.05
+      },
+      "lines": {
+        "opener": [
+          "Como tá o trampo?",
+          "Hoje rende ou é dia mole?",
+          "Você tem algum projeto rolando?"
+        ],
+        "good": [
+          "Boa! Produtividade no talo.",
+          "Legal ouvir isso — motiva.",
+          "Conta mais depois!"
+        ],
+        "neutral": [
+          "Tô na média.",
+          "Só cumprindo o expediente.",
+          "Vai levando."
+        ],
+        "bad": [
+          "Nem me fala de trabalho.",
+          "Que papo chato.",
+          "Prefiro descansar a mente."
+        ]
+      }
+    },
+    {
+      "id": "jokes",
+      "display_name": "Piadas",
+      "icon": "😄",
+      "duration_seconds": 2.6,
+      "base_friendship": 5.0,
+      "need_effects": { "social": 14.0, "fun": 12.0 },
+      "trait_affinity": {
+        "criativo": 0.3,
+        "extrovertido": 0.2,
+        "rabugento": -0.35
+      },
+      "lines": {
+        "opener": [
+          "Sabe aquela do pão que foi ao médico?",
+          "Preparado pra uma piada ruim?",
+          "Por que o livro de matemática está triste?"
+        ],
+        "good": [
+          "HAHAHA para, tô morrendo!",
+          "Péssima. Amei.",
+          "Conta outra!"
+        ],
+        "neutral": [
+          "Heh. Legal.",
+          "Ok… entendi.",
+          "Foi… criativo."
+        ],
+        "bad": [
+          "Isso nem é engraçado.",
+          "Por favor, para.",
+          "Que vergonha alheia."
+        ]
+      }
+    },
+    {
+      "id": "gossip",
+      "display_name": "Fofoca",
+      "icon": "🗣",
+      "duration_seconds": 3.2,
+      "base_friendship": 4.0,
+      "need_effects": { "social": 16.0, "fun": 6.0 },
+      "trait_affinity": {
+        "extrovertido": 0.25,
+        "romantico": 0.15,
+        "rabugento": -0.15
+      },
+      "lines": {
+        "opener": [
+          "Você soube da novidade na casa?",
+          "Não conta pra ninguém, mas…",
+          "Vi um negócio bem estranho ontem."
+        ],
+        "good": [
+          "Sério?! Conta tudo!",
+          "Nossa, que plot twist.",
+          "Segredo guardado… ou não."
+        ],
+        "neutral": [
+          "Interessante.",
+          "Humm, ok.",
+          "Pode ser boato."
+        ],
+        "bad": [
+          "Não gosto de fofoca.",
+          "Deixa a vida dos outros em paz.",
+          "Assunto tóxico."
+        ]
+      }
+    },
+    {
+      "id": "hobbies",
+      "display_name": "Hobbies",
+      "icon": "🎮",
+      "duration_seconds": 3.0,
+      "base_friendship": 5.0,
+      "need_effects": { "social": 12.0, "fun": 10.0 },
+      "trait_affinity": {
+        "criativo": 0.35,
+        "preguicoso": 0.1,
+        "extrovertido": 0.1
+      },
+      "lines": {
+        "opener": [
+          "O que você faz pra se divertir?",
+          "Curte desenhar ou jogar?",
+          "Me conta um hobby secreto."
+        ],
+        "good": [
+          "Demais! Eu também curto isso.",
+          "Podemos fazer juntos!",
+          "Que legal, quero aprender."
+        ],
+        "neutral": [
+          "Legal.",
+          "Nunca tentei.",
+          "Às vezes faço algo parecido."
+        ],
+        "bad": [
+          "Não tenho tempo pra hobby.",
+          "Sem graça.",
+          "Prefiro não."
+        ]
+      }
+    },
+    {
+      "id": "dreams",
+      "display_name": "Sonhos",
+      "icon": "✨",
+      "duration_seconds": 3.4,
+      "base_friendship": 6.0,
+      "need_effects": { "social": 15.0, "fun": 5.0 },
+      "trait_affinity": {
+        "romantico": 0.3,
+        "criativo": 0.25,
+        "rabugento": -0.2
+      },
+      "lines": {
+        "opener": [
+          "Se pudesse realizar um sonho…",
+          "Você já sonhou acordado hoje?",
+          "Qual seu plano maluco pra vida?"
+        ],
+        "good": [
+          "Que lindo… me inspirou.",
+          "Vamos atrás disso!",
+          "Sonho compartilhado é melhor."
+        ],
+        "neutral": [
+          "Bonito.",
+          "Quem sabe um dia.",
+          "Preciso pensar."
+        ],
+        "bad": [
+          "Sonhos não pagam contas.",
+          "Muito piegas.",
+          "Pé no chão, por favor."
+        ]
+      }
+    },
+    {
+      "id": "compliment",
+      "display_name": "Elogio",
+      "icon": "💖",
+      "duration_seconds": 2.4,
+      "base_friendship": 7.0,
+      "need_effects": { "social": 18.0 },
+      "trait_affinity": {
+        "romantico": 0.25,
+        "extrovertido": 0.15,
+        "rabugento": -0.25
+      },
+      "lines": {
+        "opener": [
+          "Gosto do seu estilo!",
+          "Você tem um brilho diferente hoje.",
+          "Sabe, você é bem gente boa."
+        ],
+        "good": [
+          "Aaah, obrigado! Fiquei feliz.",
+          "Que fofo! Você também.",
+          "Isso fez o meu dia."
+        ],
+        "neutral": [
+          "Valeu.",
+          "Hm, ok.",
+          "Acho que… obrigado?"
+        ],
+        "bad": [
+          "Para com isso.",
+          "Não preciso de bajulação.",
+          "Que estranho…"
+        ]
+      }
+    },
+    {
+      "id": "flirt",
+      "display_name": "Flerte leve",
+      "icon": "😊",
+      "duration_seconds": 3.0,
+      "base_friendship": 5.0,
+      "need_effects": { "social": 14.0, "fun": 8.0 },
+      "trait_affinity": {
+        "romantico": 0.45,
+        "extrovertido": 0.2,
+        "rabugento": -0.4,
+        "preguicoso": -0.05
+      },
+      "lines": {
+        "opener": [
+          "Seu sorriso combina com o cômodo.",
+          "Posso roubar um tempinho seu?",
+          "Você deixa qualquer conversa melhor."
+        ],
+        "good": [
+          "Hehe… você também é charmoso.",
+          "Continua, tô curtindo.",
+          "Que ousado! Gostei."
+        ],
+        "neutral": [
+          "Ah… legal.",
+          "Hmm.",
+          "Não sei o que dizer."
+        ],
+        "bad": [
+          "Devagar aí.",
+          "Não tô a fim.",
+          "Que climão…"
+        ]
+      }
+    }
+  ]
+}

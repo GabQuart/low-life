@@ -192,7 +192,7 @@ func _build_procedural_library() -> void:
 	if not _procedural_player.has_animation_library(&""):
 		_procedural_player.add_animation_library(&"", AnimationLibrary.new())
 	var lib: AnimationLibrary = _procedural_player.get_animation_library(&"")
-	for name in ["idle", "walk", "eat", "sleep", "sit", "watch_tv", "wash", "react"]:
+	for name in ["idle", "walk", "eat", "sleep", "sit", "watch_tv", "wash", "react", "talk", "Talk"]:
 		if lib.has_animation(name):
 			lib.remove_animation(name)
 	_add_bob(lib, "idle", 2.0, 0.02)
@@ -203,6 +203,7 @@ func _build_procedural_library() -> void:
 	_add_watch(lib)
 	_add_wash(lib)
 	_add_react(lib)
+	_add_talk(lib)
 
 
 func _add_bob(lib: AnimationLibrary, name: String, length: float, amp: float) -> void:
@@ -268,6 +269,25 @@ func _add_react(lib: AnimationLibrary) -> void:
 	anim.position_track_insert_key(track, 0.12, Vector3(0, 0.1, 0))
 	anim.position_track_insert_key(track, 0.35, Vector3(0, 0, 0))
 	lib.add_animation("react", anim)
+
+
+func _add_talk(lib: AnimationLibrary) -> void:
+	## Gesticulação leve (fallback quando não há clip Talk no glTF).
+	var anim := Animation.new()
+	anim.length = 0.8
+	anim.loop_mode = Animation.LOOP_LINEAR
+	var bob := anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(bob, NodePath("Visual"))
+	anim.position_track_insert_key(bob, 0.0, Vector3(0, 0.01, 0))
+	anim.position_track_insert_key(bob, 0.4, Vector3(0, 0.05, 0))
+	anim.position_track_insert_key(bob, 0.8, Vector3(0, 0.01, 0))
+	var sway := anim.add_track(Animation.TYPE_ROTATION_3D)
+	anim.track_set_path(sway, NodePath("Visual"))
+	anim.rotation_track_insert_key(sway, 0.0, Quaternion.from_euler(Vector3(0.02, -0.1, 0)))
+	anim.rotation_track_insert_key(sway, 0.4, Quaternion.from_euler(Vector3(0.02, 0.1, 0)))
+	anim.rotation_track_insert_key(sway, 0.8, Quaternion.from_euler(Vector3(0.02, -0.1, 0)))
+	lib.add_animation("talk", anim)
+	lib.add_animation("Talk", anim.duplicate())
 
 
 func _apply_pose(pose: String, target: Node3D, face_target: bool) -> void:
