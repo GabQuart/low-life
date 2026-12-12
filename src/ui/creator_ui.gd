@@ -117,6 +117,12 @@ func _apply_profile_to_ui(profile: CharacterProfile) -> void:
 
 func _load_option_ids() -> void:
 	_body_ids = DataRegistry.body_ids()
+	## Abre no primeiro body glTF completo quando existir (não no fallback de primitivas).
+	var full := DataRegistry.full_body_ids()
+	if not full.is_empty():
+		_body_index = _index_of(_body_ids, full[0])
+		var body_def: Dictionary = DataRegistry.get_body(full[0])
+		_body_scale = float(body_def.get("default_scale", 0.55))
 	_hair_ids = DataRegistry.hair_style_ids()
 	_eye_ids = DataRegistry.eye_style_ids()
 	_skin_ids = DataRegistry.skin_tone_ids()

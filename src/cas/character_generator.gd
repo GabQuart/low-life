@@ -69,18 +69,18 @@ func _pick_appearance(reg: Node) -> CharacterAppearance:
 	if reg != null:
 		hair_colors = reg.hair_colors
 
-	## ~75% chance de body completo quando houver assets; senão primitivas.
+	## Prefere body glTF completo quando o catálogo tiver assets (primitivas só como fallback).
 	var body_id := CharacterAppearance.BODY_PRIMITIVE
 	var body_scale := 1.0
 	var body_tint := Color(1, 1, 1, 1)
-	if not full_bodies.is_empty() and _rng.randf() < 0.75:
+	if not full_bodies.is_empty():
 		body_id = full_bodies[_rng.randi_range(0, full_bodies.size() - 1)]
 		var body_def: Dictionary = {}
 		if reg != null and reg.has_method("get_body"):
 			body_def = reg.get_body(body_id)
 		var base_scale := float(body_def.get("default_scale", 0.55))
 		body_scale = base_scale * _rng.randf_range(0.92, 1.08)
-		## Tint leve (não troca material/shader — só modulate no root).
+		## Tint leve em dados/art_params — não edita materiais/atlas do glTF.
 		var tint_amt := float(body_def.get("tint_strength", 0.12))
 		body_tint = Color(
 			1.0 - _rng.randf() * tint_amt,

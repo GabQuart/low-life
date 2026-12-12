@@ -148,10 +148,11 @@ func body_ids() -> Array[StringName]:
 func full_body_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for key in bodies.keys():
+		if key == CharacterAppearance.BODY_PRIMITIVE:
+			continue
 		var item: Dictionary = bodies[key]
-		if str(item.get("kind", "")) == "full_body" or str(item.get("slot", "")) == "body":
-			if key != CharacterAppearance.BODY_PRIMITIVE:
-				ids.append(key)
+		if str(item.get("kind", "")) == "full_body":
+			ids.append(key)
 	return ids
 
 
