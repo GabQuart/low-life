@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "name": "low-life-hybrid-v1",
+    "direction": "chibi_limpo + face_expressiva",
+    "notes": "Única fonte de cores do protótipo. Cenário contido; personagem com saturação média-alta."
+  },
+  "world": {
+    "background": "#E8F0F4",
+    "ambient": "#D5E4EC",
+    "ambient_energy": 0.62,
+    "sun_energy": 0.95,
+    "sun_color": "#FFF4E0",
+    "floor": "#D9C8A8",
+    "floor_line": "#C4B08C",
+    "wall": "#F2EEE6",
+    "wall_trim": "#C8BBA8",
+    "wall_detail": "#E4DDD2"
+  },
+  "furniture": {
+    "fridge": "#C5CDD8",
+    "fridge_accent": "#8A93A3",
+    "wood": "#8B5E3C",
+    "wood_dark": "#6E482E",
+    "mattress": "#F3EDE3",
+    "pillow": "#FFF8F0",
+    "sofa": "#5B7C99",
+    "sofa_dark": "#3F5A72",
+    "tv_screen": "#1A2230",
+    "tv_stand": "#A89880",
+    "sink_cabinet": "#C9BBA8",
+    "sink_basin": "#E8EEF2",
+    "highlight": "#FFE56A"
+  },
+  "character": {
+    "skin": "#F0C9A0",
+    "skin_shadow": "#E0B08A",
+    "hair": "#2A2430",
+    "shirt": "#3A7CA5",
+    "shirt_accent": "#2E6488",
+    "pants": "#3A4A6B",
+    "outline": "#2A221C",
+    "eye_white": "#FFFDF8",
+    "eye_iris": "#3B2A1E",
+    "eye_outline": "#1A1410",
+    "blush": "#E88A8A",
+    "mouth": "#5A3030"
+  },
+  "toon": {
+    "shadow_threshold": 0.48,
+    "shadow_softness": 0.08,
+    "shadow_amount": 0.28,
+    "outline_width": 0.018,
+    "face_outline_width": 0.012
+  }
+}

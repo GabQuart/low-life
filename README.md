@@ -2,7 +2,7 @@
 
 Jogo **life sim 3D low poly** para PC (nome provisório), feito em **Godot 4**.
 
-Inspiração de gameplay: Tomodachi Life + The Sims 4. Direção visual do protótipo: híbrido chibi limpo + face expressiva (placeholders em primitivas por enquanto).
+Inspiração de gameplay: Tomodachi Life + The Sims 4. Direção visual do protótipo: **híbrido chibi limpo + face expressiva** (ver seção Arte).
 
 ## Requisitos
 
@@ -81,8 +81,10 @@ Ainda **não** estão no protótipo: social (E6), eventos (E7), carreira (E8), b
 ```text
 res://
   project.godot
-  data/                 # SÓ DADOS (JSON) — needs, interactions, traits, appearance
+  data/                 # SÓ DADOS (JSON) — needs, interactions, traits, appearance, art/palette
+  assets/shaders/       # toon flat + outline hull
   src/
+    art/                # ArtPalette, TextureBaker, ArtMaterials
     core/               # EventBus, GameClock, DataRegistry (autoloads)
     sim/                # NeedSystem, ActionQueue, SimController
     cas/                # CharacterAppearance, TraitDef/TraitSet, CharacterProfile
@@ -91,6 +93,7 @@ res://
     ui/                 # NeedsHUD, CreatorUI (só observação / input de dados)
   scenes/boot/Main.tscn # cena jogável (creator → lote)
   tests/                # runner headless + suites
+  tools/                # capture_screenshot, bake_art_textures
 ```
 
 Fluxo: **Data → Systems → Scene nodes → UI**  
@@ -115,9 +118,34 @@ Cobre: necessidades, fila, JSON (incl. traços/aparência), integração need+a�
 - Highlight dos objetos e conforto da UI em tela cheia
 - Sombras / MSAA
 
+## Arte (direção híbrida)
+
+Paleta, shaders e texturas pixeladas vivem fora da lógica de sim (`src/sim` não é tocado).
+
+| Peça | Onde |
+|---|---|
+| **Paleta única** | `data/art/palette.json` — cores do mundo, móveis, personagem e parâmetros toon/outline |
+| **Shaders** | `assets/shaders/toon_flat.gdshader` (2 bandas) e `assets/shaders/outline_hull.gdshader` (contorno fino estilo hand-drawn) |
+| **Texturas geradas** | `src/art/texture_baker.gd` — piso, parede, madeira, tecido, metal e **rosto expressivo** (olhos grandes, blush, boca) em low-res + nearest |
+| **Materiais** | `src/art/art_materials.gd` — aplica toon + outline; face usa atlas nearest sem hull no quad |
+| **Ligação mínima** | `PrimitiveFactory`, `RoomBuilder`, `ChibiCharacter`, `scenes/boot/main.gd` (luz/ambiente) |
+
+Estilo alvo (GDD): corpo/cenário chibi limpo com outline + rosto mais expressivo inspirado em textura PS1, sem jitter pesado.
+
+```bash
+# Exportar PNGs das texturas geradas (opcional)
+godot --headless --path . -s res://tools/bake_art_textures.gd -- --out=/tmp/low-life-art
+```
+
+### O que validar no editor (arte)
+
+- Leitura do contorno em ângulos extremos da órbita
+- Proximidade do cartão facial (nearest) vs. aliasing
+- Conforto da iluminação sol + fill em monitores diferentes
+
 ## Assets e licenças
 
-Nenhum asset de terceiros. Personagem, cômodo e props são **primitivas geradas em código** (`PrimitiveFactory` / `RoomBuilder` / `ChibiCharacter`). Shaders/materiais/texturas de arte ficam para o agente de art direction — este protótipo só expõe slots e `art_params`.
+Nenhum asset de terceiros. Personagem, cômodo e props são **primitivas geradas em código**; texturas e materiais de arte também são gerados/definidos no repo (`TextureBaker` / shaders / `palette.json`). Slots CAS (`SlotHair`, `SlotFace`, …) e `art_params` permitem a arte iterar sem mudar a lógica.
 
 ## Próximos passos (roadmap)
 
