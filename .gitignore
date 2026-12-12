@@ -34,7 +34,8 @@ dist/
 *.zip
 !addons/**/*.zip
 
-# Logs e dumps
+# Logs e dumps (não ignorar a pasta src/core/)
 *.log
 *.pid
-core
+/core
+**/core.dump
