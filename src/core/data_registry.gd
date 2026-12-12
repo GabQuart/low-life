@@ -3,9 +3,17 @@ extends Node
 
 const NEEDS_PATH := "res://data/needs/needs.json"
 const INTERACTIONS_PATH := "res://data/interactions/interactions.json"
+const TRAITS_PATH := "res://data/traits/traits.json"
+const APPEARANCE_PATH := "res://data/catalog/appearance.json"
 
 var need_defs: Dictionary = {} ## StringName -> NeedDef
 var interaction_defs: Dictionary = {} ## StringName -> InteractionDef
+var trait_defs: Dictionary = {} ## StringName -> TraitDef
+var hair_styles: Dictionary = {} ## StringName -> Dictionary
+var eye_styles: Dictionary = {} ## StringName -> Dictionary
+var skin_tones: Dictionary = {} ## StringName -> Dictionary
+var outfits: Dictionary = {} ## StringName -> Dictionary
+var hair_colors: PackedStringArray = PackedStringArray()
 var _loaded: bool = false
 
 
@@ -16,8 +24,16 @@ func _ready() -> void:
 func reload() -> void:
 	need_defs.clear()
 	interaction_defs.clear()
+	trait_defs.clear()
+	hair_styles.clear()
+	eye_styles.clear()
+	skin_tones.clear()
+	outfits.clear()
+	hair_colors = PackedStringArray()
 	_load_needs()
 	_load_interactions()
+	_load_traits()
+	_load_appearance()
 	_loaded = true
 
 
@@ -29,11 +45,64 @@ func get_interaction(id: StringName) -> InteractionDef:
 	return interaction_defs.get(id) as InteractionDef
 
 
+func get_trait(id: StringName) -> TraitDef:
+	return trait_defs.get(id) as TraitDef
+
+
+func get_hair_style(id: StringName) -> Dictionary:
+	return hair_styles.get(id, {}) as Dictionary
+
+
+func get_eye_style(id: StringName) -> Dictionary:
+	return eye_styles.get(id, {}) as Dictionary
+
+
+func get_skin_tone(id: StringName) -> Dictionary:
+	return skin_tones.get(id, {}) as Dictionary
+
+
+func get_outfit(id: StringName) -> Dictionary:
+	return outfits.get(id, {}) as Dictionary
+
+
+func appearance_catalog() -> Dictionary:
+	return {
+		"hair_styles": hair_styles,
+		"eye_styles": eye_styles,
+		"skin_tones": skin_tones,
+		"outfits": outfits,
+		"hair_colors": hair_colors,
+	}
+
+
 func all_need_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for key in need_defs.keys():
 		ids.append(key)
 	return ids
+
+
+func all_trait_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for key in trait_defs.keys():
+		ids.append(key)
+	return ids
+
+
+func hair_style_ids() -> Array[StringName]:
+	return _dict_ids(hair_styles)
+
+
+func eye_style_ids() -> Array[StringName]:
+	return _dict_ids(eye_styles)
+
+
+func skin_tone_ids() -> Array[StringName]:
+	return _dict_ids(skin_tones)
+
+
+func outfit_ids() -> Array[StringName]:
+	return _dict_ids(outfits)
 
 
 func find_interactions_for_tags(tags: PackedStringArray) -> Array[InteractionDef]:
@@ -45,6 +114,25 @@ func find_interactions_for_tags(tags: PackedStringArray) -> Array[InteractionDef
 				result.append(interaction)
 				break
 	return result
+
+
+func build_appearance(
+	hair_id: StringName,
+	eye_id: StringName,
+	skin_id: StringName,
+	outfit_id: StringName,
+	hair_color: Color
+) -> CharacterAppearance:
+	return CharacterAppearance.from_catalog_selection(
+		hair_id, eye_id, skin_id, outfit_id, hair_color, appearance_catalog()
+	)
+
+
+func _dict_ids(source: Dictionary) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for key in source.keys():
+		ids.append(key)
+	return ids
 
 
 func _load_needs() -> void:
@@ -65,6 +153,37 @@ func _load_interactions() -> void:
 	for item in raw.get("interactions", []):
 		var def := InteractionDef.from_dictionary(item)
 		interaction_defs[def.id] = def
+
+
+func _load_traits() -> void:
+	var raw := _read_json(TRAITS_PATH)
+	if raw.is_empty():
+		push_error("DataRegistry: falha ao ler %s" % TRAITS_PATH)
+		return
+	for item in raw.get("traits", []):
+		var def := TraitDef.from_dictionary(item)
+		trait_defs[def.id] = def
+
+
+func _load_appearance() -> void:
+	var raw := _read_json(APPEARANCE_PATH)
+	if raw.is_empty():
+		push_error("DataRegistry: falha ao ler %s" % APPEARANCE_PATH)
+		return
+	for item in raw.get("hair_styles", []):
+		var id := StringName(str(item.get("id", "")))
+		hair_styles[id] = item
+	for item in raw.get("eye_styles", []):
+		var id := StringName(str(item.get("id", "")))
+		eye_styles[id] = item
+	for item in raw.get("skin_tones", []):
+		var id := StringName(str(item.get("id", "")))
+		skin_tones[id] = item
+	for item in raw.get("outfits", []):
+		var id := StringName(str(item.get("id", "")))
+		outfits[id] = item
+	for color_hex in raw.get("hair_colors", []):
+		hair_colors.append(str(color_hex))
 
 
 func _read_json(path: String) -> Dictionary:

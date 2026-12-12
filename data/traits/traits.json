@@ -1,0 +1,89 @@
+{
+  "traits": [
+    {
+      "id": "extrovertido",
+      "display_name": "Extrovertido",
+      "description": "Prioriza social e diversão; age com mais espontaneidade.",
+      "utility_weights": {
+        "social": 1.6,
+        "fun": 1.25,
+        "hunger": 1.0,
+        "energy": 0.9,
+        "hygiene": 0.95
+      },
+      "need_decay_multipliers": {
+        "social": 1.35
+      },
+      "spontaneity": 1.35,
+      "whim_bias_tags": ["tv", "sofa"]
+    },
+    {
+      "id": "preguicoso",
+      "display_name": "Preguiçoso",
+      "description": "Prefere sentar e dormir; evita higiene e esforço.",
+      "utility_weights": {
+        "energy": 1.55,
+        "fun": 1.15,
+        "hunger": 1.05,
+        "hygiene": 0.55,
+        "social": 0.75
+      },
+      "need_decay_multipliers": {
+        "energy": 1.2
+      },
+      "spontaneity": 0.75,
+      "whim_bias_tags": ["sofa", "bed"]
+    },
+    {
+      "id": "criativo",
+      "display_name": "Criativo",
+      "description": "Busca diversão e impulsos inesperados (estilo Tomodachi).",
+      "utility_weights": {
+        "fun": 1.7,
+        "social": 1.15,
+        "hunger": 0.95,
+        "energy": 1.0,
+        "hygiene": 0.9
+      },
+      "need_decay_multipliers": {
+        "fun": 1.25
+      },
+      "spontaneity": 1.6,
+      "whim_bias_tags": ["tv"]
+    },
+    {
+      "id": "rabugento",
+      "display_name": "Rabugento",
+      "description": "Menos social; foca em necessidades básicas e higiene.",
+      "utility_weights": {
+        "hygiene": 1.4,
+        "hunger": 1.25,
+        "energy": 1.15,
+        "social": 0.55,
+        "fun": 0.7
+      },
+      "need_decay_multipliers": {
+        "social": 0.7
+      },
+      "spontaneity": 0.55,
+      "whim_bias_tags": ["sink"]
+    },
+    {
+      "id": "romantico",
+      "display_name": "Romântico",
+      "description": "Valoriza social e momentos leves no sofá/TV.",
+      "utility_weights": {
+        "social": 1.45,
+        "fun": 1.2,
+        "energy": 1.0,
+        "hunger": 1.0,
+        "hygiene": 1.1
+      },
+      "need_decay_multipliers": {
+        "social": 1.2
+      },
+      "spontaneity": 1.15,
+      "whim_bias_tags": ["sofa", "tv"]
+    }
+  ]
+}

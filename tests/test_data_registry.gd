@@ -46,4 +46,16 @@ static func run(registry: Node = null) -> Dictionary:
 		failed += 1
 		messages.append("FAIL: find_interactions_for_tags(fridge)")
 
+	if registry.trait_defs.size() >= 5 and registry.get_trait(&"extrovertido") != null:
+		passed += 1
+	else:
+		failed += 1
+		messages.append("FAIL: traços não carregados")
+
+	if registry.hair_styles.size() >= 1 and registry.outfits.size() >= 1:
+		passed += 1
+	else:
+		failed += 1
+		messages.append("FAIL: appearance.json não carregado")
+
 	return {"passed": passed, "failed": failed, "messages": messages}

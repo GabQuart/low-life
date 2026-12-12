@@ -7,6 +7,7 @@ var _labels: Dictionary = {}
 var _clock_label: Label
 var _status_label: Label
 var _queue_label: Label
+var _title_label: Label
 var _tracked_sim: StringName = &"sim_01"
 
 
@@ -17,6 +18,11 @@ func _ready() -> void:
 	EventBus.status_message.connect(_on_status)
 	EventBus.action_started.connect(_on_action_started)
 	set_process(true)
+
+
+func set_title(text: String) -> void:
+	if _title_label:
+		_title_label.text = text
 
 
 func bind_initial_values(needs: NeedSystem) -> void:
@@ -57,10 +63,10 @@ func _build_ui() -> void:
 	vbox.add_theme_constant_override("separation", 8)
 	panel.add_child(vbox)
 
-	var title := Label.new()
-	title.text = "Low Life — Necessidades"
-	title.add_theme_font_size_override("font_size", 18)
-	vbox.add_child(title)
+	_title_label = Label.new()
+	_title_label.text = "Low Life — Necessidades"
+	_title_label.add_theme_font_size_override("font_size", 18)
+	vbox.add_child(_title_label)
 
 	_clock_label = Label.new()
 	_clock_label.text = "Relógio: --:--"
