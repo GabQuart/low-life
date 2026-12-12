@@ -3,47 +3,52 @@
     {
       "id": "hunger",
       "display_name": "Fome",
-      "decay_per_game_hour": 8.0,
+      "decay_per_game_hour": 2.0,
       "low_threshold": 25.0,
       "critical_threshold": 5.0,
-      "default_value": 70.0,
-      "color": "#E07A3D"
+      "default_value": 85.0,
+      "color": "#E07A3D",
+      "notes": "~4× mais lento que o MVP antigo (8.0); mais lento que fun/social"
     },
     {
       "id": "energy",
       "display_name": "Energia",
-      "decay_per_game_hour": 6.0,
+      "decay_per_game_hour": 1.8,
       "low_threshold": 20.0,
       "critical_threshold": 5.0,
-      "default_value": 80.0,
-      "color": "#3D7EE0"
+      "default_value": 90.0,
+      "color": "#3D7EE0",
+      "notes": "~3.3× mais lento que 6.0; mais lento que fun/social"
     },
     {
       "id": "social",
       "display_name": "Social",
-      "decay_per_game_hour": 3.0,
+      "decay_per_game_hour": 2.4,
       "low_threshold": 20.0,
       "critical_threshold": 0.0,
-      "default_value": 60.0,
-      "color": "#7B4DE0"
+      "default_value": 80.0,
+      "color": "#7B4DE0",
+      "notes": "Cai um pouco mais rápido que fome/energia (urge social)"
     },
     {
       "id": "fun",
       "display_name": "Diversão",
-      "decay_per_game_hour": 5.0,
+      "decay_per_game_hour": 2.8,
       "low_threshold": 25.0,
       "critical_threshold": 0.0,
-      "default_value": 65.0,
-      "color": "#E0C23D"
+      "default_value": 80.0,
+      "color": "#E0C23D",
+      "notes": "Mais rápida entre as needs (urge diversão)"
     },
     {
       "id": "hygiene",
       "display_name": "Higiene",
-      "decay_per_game_hour": 2.5,
+      "decay_per_game_hour": 1.2,
       "low_threshold": 20.0,
       "critical_threshold": 0.0,
-      "default_value": 75.0,
-      "color": "#3DB8A0"
+      "default_value": 85.0,
+      "color": "#3DB8A0",
+      "notes": "Mais lenta; higiene cai aos poucos"
     }
   ]
 }

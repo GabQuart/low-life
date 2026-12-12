@@ -2,11 +2,35 @@
   "id": "body_female_1",
   "display_name": "Female 1",
   "slot": "body",
-  "tags": ["full", "female", "rigged"],
+  "tags": [
+    "full",
+    "female",
+    "rigged"
+  ],
   "mesh_path": "res://assets/characters/bodies/Character_Female_1.gltf",
   "default_scale": 0.55,
-  "facing_yaw_degrees": 0,
+  "facing_yaw_degrees": 180,
   "tint_strength": 0.15,
-  "animations": ["Death", "Duck", "HitReact", "Idle", "Idle_Attack", "Idle_Hold", "Jump", "Jump_Idle", "Jump_Land", "No", "Punch", "Run", "Run_Attack", "Run_Hold", "Walk", "Walk_Hold", "Wave", "Yes"],
-  "notes": "Mesh única rigada; atlas embutido. Licença a confirmar pelo usuário."
+  "animations": [
+    "Death",
+    "Duck",
+    "HitReact",
+    "Idle",
+    "Idle_Attack",
+    "Idle_Hold",
+    "Jump",
+    "Jump_Idle",
+    "Jump_Land",
+    "No",
+    "Punch",
+    "Run",
+    "Run_Attack",
+    "Run_Hold",
+    "Walk",
+    "Walk_Hold",
+    "Wave",
+    "Yes"
+  ],
+  "notes": "Mesh única rigada; atlas embutido. Licença a confirmar pelo usuário. Frente do mesh em +Z; yaw 180 alinha com Godot -Z.",
+  "model_forward": "+Z"
 }

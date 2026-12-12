@@ -16,14 +16,14 @@
     },
     "sleep": {
       "animation": "Idle",
-      "fallback_animation": "idle",
+      "fallback_animation": "sleep",
       "pose": "lie_bed",
       "face_target": false,
       "awaits_dedicated_clip": true
     },
     "sit": {
-      "animation": "Idle",
-      "fallback_animation": "idle",
+      "animation": "Duck",
+      "fallback_animation": "sit",
       "pose": "sit_sofa",
       "face_target": true,
       "awaits_dedicated_clip": true

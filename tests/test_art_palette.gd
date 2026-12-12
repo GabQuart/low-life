@@ -50,4 +50,17 @@ static func run(_registry: Node = null) -> Dictionary:
 		failed += 1
 		messages.append("FAIL material toon+outline")
 
+	var fridge_mat := ArtMaterials.textured(
+		ArtPalette.color("furniture", "fridge"), "metal", 1.5, true, -1.0, true
+	)
+	var face_mat := ArtMaterials.face_card()
+	var fridge_path := fridge_mat.shader.resource_path if fridge_mat.shader else ""
+	var face_path := face_mat.shader.resource_path if face_mat.shader else ""
+	if fridge_path.ends_with("toon_flat.gdshader") and face_path.ends_with("toon_flat_alpha.gdshader"):
+		passed += 1
+		messages.append("ok shaders opaco vs alpha")
+	else:
+		failed += 1
+		messages.append("FAIL shaders fridge=%s face=%s" % [fridge_path, face_path])
+
 	return {"passed": passed, "failed": failed, "messages": messages}

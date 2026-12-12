@@ -1,0 +1,5 @@
+{
+  "game_hours_per_real_second": 0.12,
+  "start_total_game_hours": 8.0,
+  "notes": "Protótipo: 0.12 h/s ≈ 7.2 min reais por dia de jogo. Antigo 0.35 esvaziava needs em poucos minutos reais."
+}

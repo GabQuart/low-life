@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode cull_back, unshaded, specular_disabled, shadows_disabled;
+// Shader OPACO: não escreve ALPHA (senão Godot manda pro pass transparente
+// e props como a geladeira viram bloco azulado/vidro).
+render_mode cull_back, unshaded, specular_disabled, shadows_disabled, depth_draw_opaque;
 
 uniform vec4 albedo_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
@@ -8,19 +10,15 @@ uniform float uv_scale = 1.0;
 uniform float shadow_threshold = 0.48;
 uniform float shadow_softness = 0.08;
 uniform float shadow_amount = 0.32;
-uniform vec4 shadow_tint : source_color = vec4(0.72, 0.78, 0.88, 1.0);
-// Direção de luz “sol” estável (compatível com OpenGL/llvmpipe; sem light()).
+uniform vec4 shadow_tint : source_color = vec4(0.90, 0.90, 0.92, 1.0);
 uniform vec3 light_dir = vec3(0.35, 0.85, 0.25);
 
 void fragment() {
 	vec4 base = albedo_color;
 	if (use_texture) {
 		vec4 tex = texture(albedo_texture, UV * uv_scale);
-		base.rgb = mix(base.rgb, tex.rgb, tex.a);
-		base.a *= tex.a;
-	}
-	if (base.a < 0.05) {
-		discard;
+		// Ignora canal alpha da textura em superfície opaca.
+		base.rgb = mix(base.rgb, tex.rgb, 1.0);
 	}
 
 	vec3 n = normalize(NORMAL);
@@ -32,5 +30,4 @@ void fragment() {
 	lit = mix(lit * shadow_tint.rgb, lit, band);
 
 	ALBEDO = lit;
-	ALPHA = base.a;
 }

@@ -114,19 +114,31 @@ static func _bake_fabric() -> Image:
 
 
 static func _bake_metal() -> Image:
+	## Porta de geladeira opaca: painéis + junta + puxador (sempre alpha=1).
 	var size := 32
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var base := ArtPalette.color("furniture", "fridge", Color("C5CDD8"))
+	base.a = 1.0
 	var accent := ArtPalette.color("furniture", "fridge_accent", Color("8A93A3"))
+	accent.a = 1.0
+	var seam := base.darkened(0.14)
+	seam.a = 1.0
+	var highlight := base.lightened(0.12)
+	highlight.a = 1.0
 	img.fill(base)
 	for y in size:
 		for x in size:
-			if x > size - 5 and y > 8 and y < size - 8:
-				img.set_pixel(x, y, accent) # puxador vertical
-			elif y == size / 2:
-				img.set_pixel(x, y, base.darkened(0.08)) # junta
-			elif (x + y * 2) % 19 == 0:
-				img.set_pixel(x, y, base.lightened(0.08))
+			var c := base
+			# Painéis superior / inferior.
+			if y == size / 2 or y == size / 2 - 1:
+				c = seam
+			elif x <= 1 or x >= size - 2 or y <= 1 or y >= size - 2:
+				c = seam
+			elif x >= size - 6 and x <= size - 4 and y > 6 and y < size - 6:
+				c = accent # puxador
+			elif (x + y * 3) % 21 == 0:
+				c = highlight
+			img.set_pixel(x, y, c)
 	return img
 
 

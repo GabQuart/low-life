@@ -167,10 +167,12 @@ func _apply_full_body() -> void:
 	if is_equal_approx(scale_v, 1.0):
 		scale_v = float(body_def.get("default_scale", 0.55))
 	body_root.scale = Vector3.ONE * scale_v
-	body_root.rotation_degrees.y = float(body_def.get("facing_yaw_degrees", 0.0))
+	## look_at alinha -Z do CharacterBody; yaw do body_root corrige frente do mesh glTF.
+	body_root.rotation_degrees.y = _resolve_facing_yaw(body_def)
 	## Tint fica em dados/art_params — não altera materiais/atlas (PR de arte).
 	body_root.set_meta("body_tint", appearance.body_tint)
 	art_params["body_tint"] = appearance.body_tint
+	art_params["facing_yaw_degrees"] = body_root.rotation_degrees.y
 
 	var gltf_player := _find_animation_player(_full_body_instance)
 	if animator:
@@ -186,6 +188,25 @@ func _find_animation_player(root: Node) -> AnimationPlayer:
 		if found:
 			return found
 	return null
+
+
+## model_forward "+Z" (packs comuns) → yaw 180° para alinhar com Godot -Z.
+static func _resolve_facing_yaw(body_def: Dictionary) -> float:
+	if body_def.has("facing_yaw_degrees"):
+		return float(body_def["facing_yaw_degrees"])
+	var fwd := str(body_def.get("model_forward", "")).strip_edges().to_upper()
+	match fwd:
+		"+Z", "Z", "PLUS_Z", "POS_Z":
+			return 180.0
+		"-Z", "MINUS_Z", "NEG_Z":
+			return 0.0
+		"+X", "X", "PLUS_X":
+			return -90.0
+		"-X", "MINUS_X", "NEG_X":
+			return 90.0
+		_:
+			## Default seguro para os glTF atuais (frente +Z).
+			return 180.0 if str(body_def.get("kind", "")) == "full_body" else 0.0
 
 
 func _clear_full_body() -> void:

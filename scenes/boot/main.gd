@@ -135,9 +135,7 @@ func _on_creator_confirmed(profile: CharacterProfile) -> void:
 	for ctrl in _npcs:
 		if ctrl.brain:
 			ctrl.brain.enabled = true
-			ctrl.needs.set_value(&"hunger", 28.0)
-			ctrl.needs.set_value(&"energy", 32.0)
-			ctrl.needs.set_value(&"fun", 30.0)
+			## Mantém defaults do catálogo (altos); não zerar needs no spawn.
 		npc_names.append(ctrl.display_name)
 
 	var trait_text := ", ".join(Array(profile.trait_ids)) if profile.trait_ids.size() > 0 else "nenhum"

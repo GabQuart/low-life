@@ -37,6 +37,12 @@ func set_focus_node(node: Node3D) -> void:
 		_focus = target.global_position
 
 
+func set_focus_point(point: Vector3) -> void:
+	target = null
+	_focus = point
+	_update_camera()
+
+
 func _process(delta: float) -> void:
 	if target != null:
 		_focus = _focus.lerp(target.global_position + Vector3(0.0, 0.6, 0.0), clampf(delta * 3.0, 0.0, 1.0))

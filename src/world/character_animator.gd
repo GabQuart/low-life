@@ -283,52 +283,84 @@ func _apply_pose(pose: String, target: Node3D, face_target: bool) -> void:
 		"lie_bed":
 			_pose_lie(target, pose_node)
 		_:
-			if target and face_target:
-				var look := target.global_position
-				look.y = body.global_position.y
-				if (look - body.global_position).length_squared() > 0.01:
-					body.look_at(look, Vector3.UP)
+			_pose_stand_use(target, face_target)
+
+
+func _pose_stand_use(target: Node3D, face_target: bool) -> void:
+	if target == null or not face_target:
+		return
+	var facing := _local_dir_meta(target, "stand_facing", Vector3(0, 0, 1))
+	var world_dir := (target.global_transform.basis * facing).normalized()
+	world_dir.y = 0.0
+	if world_dir.length_squared() < 0.01:
+		var look := target.global_position
+		look.y = body.global_position.y
+		world_dir = look - body.global_position
+		world_dir.y = 0.0
+	if world_dir.length_squared() > 0.01:
+		body.look_at(body.global_position + world_dir.normalized(), Vector3.UP)
 
 
 func _pose_sit(target: Node3D, face_target: bool, pose_node: Node3D) -> void:
 	if target == null:
 		if pose_node:
-			pose_node.position.y = -0.12
+			pose_node.position = Vector3(0.0, -0.04, 0.0)
 		return
-	var seat := target.global_position + Vector3(0, 0.35, 0)
-	if target.has_meta("seat_offset"):
-		seat = target.global_transform * (target.get_meta("seat_offset") as Vector3)
-	elif "seat_offset" in target:
-		seat = target.global_transform * target.seat_offset
-	body.global_position = Vector3(seat.x, body.global_position.y, seat.z)
+	var seat := _world_point_meta(target, "seat_offset", Vector3(0.0, 0.48, -0.12))
+	## Usa Y do assento — antes ignorava e o personagem atravessava o sofá.
+	body.global_position = seat
 	if pose_node:
-		pose_node.position.y = -0.18
+		pose_node.position = _local_vec_meta(target, "sit_visual_offset", Vector3(0.0, -0.04, 0.02))
 	if face_target:
-		var forward := -target.global_transform.basis.z
-		forward.y = 0.0
-		if forward.length_squared() > 0.01:
-			body.look_at(body.global_position + forward.normalized(), Vector3.UP)
+		var facing := _local_dir_meta(target, "seat_facing", Vector3(0.0, 0.0, -1.0))
+		var world_dir := (target.global_transform.basis * facing)
+		world_dir.y = 0.0
+		if world_dir.length_squared() > 0.01:
+			body.look_at(body.global_position + world_dir.normalized(), Vector3.UP)
 
 
 func _pose_lie(target: Node3D, pose_node: Node3D) -> void:
 	if target == null:
 		if pose_node:
-			pose_node.rotation_degrees.x = -85.0
-			pose_node.position.y = 0.35
+			pose_node.rotation_degrees.x = -86.0
+			pose_node.position = Vector3(0.0, 0.12, 0.0)
 		return
-	var bed := target.global_position + Vector3(0, 0.55, 0)
-	if target.has_meta("sleep_offset"):
-		bed = target.global_transform * (target.get_meta("sleep_offset") as Vector3)
-	elif "sleep_offset" in target:
-		bed = target.global_transform * target.sleep_offset
-	body.global_position = Vector3(bed.x, body.global_position.y, bed.z)
-	var along := target.global_transform.basis.x
-	along.y = 0.0
-	if along.length_squared() > 0.01:
-		body.look_at(body.global_position + along.normalized(), Vector3.UP)
+	var bed := _world_point_meta(target, "sleep_offset", Vector3(0.0, 0.52, 0.05))
+	body.global_position = bed
+	var along := _local_dir_meta(target, "sleep_along", Vector3(1.0, 0.0, 0.0))
+	var world_along := (target.global_transform.basis * along)
+	world_along.y = 0.0
+	if world_along.length_squared() > 0.01:
+		body.look_at(body.global_position + world_along.normalized(), Vector3.UP)
 	if pose_node:
-		pose_node.rotation_degrees.x = -88.0
-		pose_node.position = Vector3(0.0, 0.42, 0.0)
+		var pitch :=  -86.0
+		if target.has_meta("lie_pitch_degrees"):
+			pitch = float(target.get_meta("lie_pitch_degrees"))
+		elif "lie_pitch_degrees" in target:
+			pitch = float(target.lie_pitch_degrees)
+		pose_node.rotation_degrees.x = pitch
+		pose_node.position = _local_vec_meta(target, "lie_visual_offset", Vector3(0.0, 0.12, 0.0))
+
+
+func _world_point_meta(target: Node3D, meta_name: String, fallback_local: Vector3) -> Vector3:
+	var local := fallback_local
+	if target.has_meta(meta_name):
+		local = target.get_meta(meta_name) as Vector3
+	elif meta_name in target:
+		local = target.get(meta_name) as Vector3
+	return target.global_transform * local
+
+
+func _local_vec_meta(target: Node3D, meta_name: String, fallback: Vector3) -> Vector3:
+	if target.has_meta(meta_name):
+		return target.get_meta(meta_name) as Vector3
+	if meta_name in target:
+		return target.get(meta_name) as Vector3
+	return fallback
+
+
+func _local_dir_meta(target: Node3D, meta_name: String, fallback: Vector3) -> Vector3:
+	return _local_vec_meta(target, meta_name, fallback)
 
 
 func _clear_pose() -> void:
