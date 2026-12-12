@@ -1,7 +1,7 @@
 extends SceneTree
 ## Runner headless sem GUT.
 ## Motivo: evita addon externo no protótipo; NeedSystem/ActionQueue são RefCounted
-## puros e testáveis com `godot --headless -s`.
+## puros e testáveis com `godot --headless -s`. Suites async usam physics_frame.
 ##
 ## Uso:
 ##   godot --headless --path . -s res://tests/run_tests.gd
@@ -24,12 +24,13 @@ func _run() -> void:
 
 	print("=== Low Life — testes headless ===")
 	var suites: Array = [
-		["NeedSystem", load("res://tests/test_need_system.gd"), false],
-		["ActionQueue", load("res://tests/test_action_queue.gd"), false],
-		["DataRegistry", load("res://tests/test_data_registry.gd"), true],
-		["Need+Action integration", load("res://tests/test_need_action_integration.gd"), true],
-		["Creator+Traits", load("res://tests/test_creator_and_traits.gd"), true],
-		["UtilityBrain", load("res://tests/test_utility_brain.gd"), true],
+		["NeedSystem", load("res://tests/test_need_system.gd"), "sync", false],
+		["ActionQueue", load("res://tests/test_action_queue.gd"), "sync", false],
+		["DataRegistry", load("res://tests/test_data_registry.gd"), "sync", true],
+		["Need+Action integration", load("res://tests/test_need_action_integration.gd"), "sync", true],
+		["Creator+Traits", load("res://tests/test_creator_and_traits.gd"), "sync", true],
+		["UtilityBrain", load("res://tests/test_utility_brain.gd"), "sync", true],
+		["Facing+Action E2E", load("res://tests/test_facing_and_action_e2e.gd"), "async", true],
 	]
 
 	var total_passed := 0
@@ -38,9 +39,12 @@ func _run() -> void:
 	for suite in suites:
 		var suite_name: String = suite[0]
 		var script: GDScript = suite[1]
-		var needs_registry: bool = suite[2]
+		var mode: String = suite[2]
+		var needs_registry: bool = suite[3]
 		var result: Dictionary
-		if needs_registry:
+		if mode == "async":
+			result = await script.call("run_async", registry, self)
+		elif needs_registry:
 			result = script.call("run", registry)
 		else:
 			result = script.call("run")

@@ -4,7 +4,10 @@ extends Node
 ## Separado da malha/UI. Fila do jogador sempre sobrescreve o autônomo.
 
 const MOVE_SPEED := 3.2
-const ARRIVE_DISTANCE := 0.45
+## Distância XZ para parar de andar e para considerar "chegou" (mesmo limiar).
+const ARRIVE_DISTANCE := 0.55
+## Se não chegar em N segundos reais, teleporta ao ponto e executa (evita fila presa).
+const MAX_APPROACH_SECONDS := 5.0
 
 var sim_id: StringName = &"sim_01"
 var display_name: String = "Márcio"
@@ -20,6 +23,8 @@ var _move_target: Vector3 = Vector3.ZERO
 var _has_move_target: bool = false
 var _action_timer: float = 0.0
 var _executing: bool = false
+var _approach_time: float = 0.0
+var _decay_paused: bool = false
 
 
 func setup(p_body: CharacterBody3D, need_defs: Dictionary, profile: CharacterProfile = null) -> void:
@@ -100,6 +105,8 @@ func cancel_queue_index(index: int) -> void:
 			_executing = false
 			_action_timer = 0.0
 			_has_move_target = false
+			_approach_time = 0.0
+			_decay_paused = false
 
 
 func cancel_middle_action() -> void:
@@ -108,6 +115,14 @@ func cancel_middle_action() -> void:
 		EventBus.status_message.emit("Ação do meio cancelada.")
 		if labels_before.size() >= 3:
 			pass
+
+
+func get_action_stand_point(action: QueuedAction) -> Vector3:
+	if action == null or action.target == null:
+		return body.global_position if body else Vector3.ZERO
+	if action.target.has_method("get_interaction_point"):
+		return action.target.get_interaction_point()
+	return action.target.global_position
 
 
 func _update_autonomous(delta: float) -> void:
@@ -139,26 +154,33 @@ func _update_action(delta: float) -> void:
 		var next := queue.begin_next()
 		if next == null:
 			return
+		_approach_time = 0.0
 		_start_move_toward_action(next)
 		return
 
 	# Já tem current mas ainda não executing: espera chegar ao ponto de interação.
 	var action := queue.current
 	if action.target != null:
-		var goal := action.target.global_position
-		if action.target.has_method("get_interaction_point"):
-			goal = action.target.get_interaction_point()
+		var goal := get_action_stand_point(action)
 		if not _arrived_at(goal):
+			_approach_time += delta
+			if not _has_move_target:
+				request_move_to(goal)
+			if _approach_time >= MAX_APPROACH_SECONDS:
+				_snap_to_goal(goal)
+				_begin_interaction(action)
 			return
 	_begin_interaction(action)
 
 
 func _start_move_toward_action(action: QueuedAction) -> void:
 	if action.target != null:
-		var stand := action.target.global_position
-		if action.target.has_method("get_interaction_point"):
-			stand = action.target.get_interaction_point()
-		request_move_to(stand)
+		var stand := get_action_stand_point(action)
+		if _arrived_at(stand):
+			_begin_interaction(action)
+		else:
+			_approach_time = 0.0
+			request_move_to(stand)
 	else:
 		_begin_interaction(action)
 
@@ -166,6 +188,8 @@ func _start_move_toward_action(action: QueuedAction) -> void:
 func _begin_interaction(action: QueuedAction) -> void:
 	_has_move_target = false
 	_executing = true
+	_approach_time = 0.0
+	_decay_paused = true
 	_action_timer = maxf(action.interaction.duration_seconds, 0.1)
 	if body and body.has_method("play_busy"):
 		body.play_busy(true)
@@ -175,6 +199,8 @@ func _finish_current_action() -> void:
 	var action := queue.current
 	_executing = false
 	_action_timer = 0.0
+	_decay_paused = false
+	_approach_time = 0.0
 	if body and body.has_method("play_busy"):
 		body.play_busy(false)
 	if action != null and action.interaction != null:
@@ -182,7 +208,7 @@ func _finish_current_action() -> void:
 	queue.complete_current()
 
 
-func _update_movement(delta: float) -> void:
+func _update_movement(_delta: float) -> void:
 	if not _has_move_target or body == null:
 		if body:
 			body.velocity.x = 0.0
@@ -210,7 +236,9 @@ func _update_movement(delta: float) -> void:
 	body.velocity.x = direction.x * MOVE_SPEED
 	body.velocity.z = direction.z * MOVE_SPEED
 	body.velocity.y = 0.0
-	body.look_at(pos + direction, Vector3.UP)
+	## look_at orienta -Z para o alvo; o mesh agora tem o rosto em -Z.
+	if direction.length_squared() > 0.0001:
+		body.look_at(pos + direction, Vector3.UP)
 	body.move_and_slide()
 	if body.has_method("set_moving"):
 		body.set_moving(true)
@@ -221,7 +249,15 @@ func _arrived_at(world_pos: Vector3) -> bool:
 		return true
 	var a := Vector2(body.global_position.x, body.global_position.z)
 	var b := Vector2(world_pos.x, world_pos.z)
-	return a.distance_to(b) <= ARRIVE_DISTANCE + 0.15
+	return a.distance_to(b) <= ARRIVE_DISTANCE
+
+
+func _snap_to_goal(goal: Vector3) -> void:
+	if body == null:
+		return
+	body.global_position = Vector3(goal.x, body.global_position.y, goal.z)
+	body.velocity = Vector3.ZERO
+	_has_move_target = false
 
 
 func _build_decay_multipliers() -> Dictionary:
@@ -232,7 +268,7 @@ func _build_decay_multipliers() -> Dictionary:
 
 
 func _on_time_advanced(game_hours: float, _total: float) -> void:
-	if needs != null:
+	if needs != null and not _decay_paused:
 		needs.tick_decay(game_hours)
 
 

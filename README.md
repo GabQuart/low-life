@@ -110,7 +110,8 @@ Cobre: necessidades, fila, JSON (incl. traços/aparência), integração need+a�
 
 - Órbita/zoom/pan da câmera e “feel” do clique
 - Preview visual do creator (troca de cabelo/olhos/cores) e leitura do 2º Sim
-- Timing real das decisões da IA, bob e duração das ações
+- Confirmar visualmente que o **rosto** aponta para a direção do movimento (convenção −Z)
+- Timing real das decisões da IA, bob e duração das ações (barra de fome sobe ao terminar Comer)
 - Highlight dos objetos e conforto da UI em tela cheia
 - Sombras / MSAA
 

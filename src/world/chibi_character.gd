@@ -1,6 +1,7 @@
 class_name ChibiCharacter
 extends CharacterBody3D
 ## Boneco chibi low poly com slots de customização nomeados.
+## Convenção Godot: a frente do personagem é -Z (mesma do look_at / basis).
 ## Arte pode trocar meshes/materiais nos slots depois; a lógica só aplica params.
 
 ## Nomes estáveis dos slots (contrato para a direção de arte).
@@ -10,6 +11,9 @@ const SLOT_EYE_L := "SlotEyeL"
 const SLOT_EYE_R := "SlotEyeR"
 const SLOT_TOP := "SlotTop"
 const SLOT_BOTTOM := "SlotBottom"
+
+## Frente visual no espaço local (Godot forward).
+const FACE_FORWARD := Vector3(0.0, 0.0, -1.0)
 
 var visual_root: Node3D
 var appearance: CharacterAppearance = CharacterAppearance.new()
@@ -30,6 +34,7 @@ var _slot_bottom: MeshInstance3D
 
 func _ready() -> void:
 	collision_layer = 2
+	## Só mundo (chão/paredes). Props interativos ficam na layer 4 e não bloqueiam chegada.
 	collision_mask = 1
 	_build_visual()
 	var shape := CollisionShape3D.new()
@@ -61,6 +66,11 @@ func set_moving(value: bool) -> void:
 
 func play_busy(value: bool) -> void:
 	_busy = value
+
+
+## Direção para onde o rosto aponta, em mundo (deve alinhar com a velocidade ao andar).
+func get_face_forward() -> Vector3:
+	return (global_transform.basis * FACE_FORWARD).normalized()
 
 
 func get_slot(slot_name: String) -> MeshInstance3D:
@@ -98,7 +108,7 @@ func _build_visual() -> void:
 	visual_root.name = "Visual"
 	add_child(visual_root)
 
-	# Proporção chibi: cabeça ~45% da altura. Slots nomeados para CAS/arte.
+	# Proporção chibi: cabeça ~45% da altura. Rosto em -Z (frente Godot).
 	_slot_bottom = PrimitiveFactory.make_box_mesh(Vector3(0.28, 0.28, 0.28), Color("3A4A6B"))
 	_slot_bottom.name = SLOT_BOTTOM
 	_slot_bottom.position = Vector3(0.0, 0.16, 0.0)
@@ -114,19 +124,21 @@ func _build_visual() -> void:
 	_slot_skin.position = Vector3(0.0, 0.88, 0.0)
 	visual_root.add_child(_slot_skin)
 
+	# Cabelo levemente para trás (+Z) — nuca.
 	_slot_hair = PrimitiveFactory.make_box_mesh(Vector3(0.52, 0.18, 0.42), Color("2B2B2B"))
 	_slot_hair.name = SLOT_HAIR
-	_slot_hair.position = Vector3(0.0, 1.05, -0.02)
+	_slot_hair.position = Vector3(0.0, 1.05, 0.02)
 	visual_root.add_child(_slot_hair)
 
+	# Olhos na frente local (-Z).
 	_slot_eye_l = PrimitiveFactory.make_sphere_mesh(0.05, Color("1A1A1A"), 4)
 	_slot_eye_l.name = SLOT_EYE_L
-	_slot_eye_l.position = Vector3(-0.09, 0.90, 0.22)
+	_slot_eye_l.position = Vector3(-0.09, 0.90, -0.22)
 	visual_root.add_child(_slot_eye_l)
 
 	_slot_eye_r = PrimitiveFactory.make_sphere_mesh(0.05, Color("1A1A1A"), 4)
 	_slot_eye_r.name = SLOT_EYE_R
-	_slot_eye_r.position = Vector3(0.09, 0.90, 0.22)
+	_slot_eye_r.position = Vector3(0.09, 0.90, -0.22)
 	visual_root.add_child(_slot_eye_r)
 
 	var shadow := Decal.new()
@@ -158,9 +170,11 @@ func _rebuild_hair() -> void:
 		hair_def = DataRegistry.get_hair_style(appearance.hair_style_id)
 	var shape := str(hair_def.get("shape", "box"))
 	var size_arr: Array = hair_def.get("size", [0.52, 0.18, 0.42])
-	var offset_arr: Array = hair_def.get("offset", [0.0, 1.05, -0.02])
+	var offset_arr: Array = hair_def.get("offset", [0.0, 1.05, 0.02])
 	var size := Vector3(float(size_arr[0]), float(size_arr[1]), float(size_arr[2]))
-	var offset := Vector3(float(offset_arr[0]), float(offset_arr[1]), float(offset_arr[2]))
+	## Catálogo legado podia usar +Z como frente; convertemos offset.z para nuca (+Z).
+	var raw_z := float(offset_arr[2])
+	var offset := Vector3(float(offset_arr[0]), float(offset_arr[1]), absf(raw_z) if not is_zero_approx(raw_z) else 0.02)
 
 	if shape == "none" or size.length() < 0.01:
 		_slot_hair.visible = false
@@ -182,7 +196,8 @@ func _rebuild_eyes() -> void:
 	var radius := float(eye_def.get("radius", 0.05))
 	var spacing := float(eye_def.get("spacing", 0.09))
 	var height := float(eye_def.get("height", 0.9))
-	var forward := float(eye_def.get("forward", 0.22))
+	## "forward" no JSON é distância da face; aplicamos em -Z.
+	var forward := absf(float(eye_def.get("forward", 0.22)))
 
 	for eye in [_slot_eye_l, _slot_eye_r]:
 		if eye.mesh is SphereMesh:
@@ -191,8 +206,8 @@ func _rebuild_eyes() -> void:
 			sphere.height = radius * 2.0
 		_set_mesh_color(eye, appearance.eye_color)
 
-	_slot_eye_l.position = Vector3(-spacing, height, forward)
-	_slot_eye_r.position = Vector3(spacing, height, forward)
+	_slot_eye_l.position = Vector3(-spacing, height, -forward)
+	_slot_eye_r.position = Vector3(spacing, height, -forward)
 
 
 func _set_mesh_color(mesh_instance: MeshInstance3D, color: Color) -> void:

@@ -7,7 +7,7 @@
       "slot": "hair",
       "shape": "box",
       "size": [0.52, 0.18, 0.42],
-      "offset": [0.0, 1.05, -0.02]
+      "offset": [0.0, 1.05, 0.02]
     },
     {
       "id": "hair_tall",
@@ -16,7 +16,7 @@
       "slot": "hair",
       "shape": "box",
       "size": [0.48, 0.32, 0.38],
-      "offset": [0.0, 1.12, -0.04]
+      "offset": [0.0, 1.12, 0.04]
     },
     {
       "id": "hair_bob",
@@ -25,7 +25,7 @@
       "slot": "hair",
       "shape": "box",
       "size": [0.58, 0.22, 0.48],
-      "offset": [0.0, 1.02, 0.0]
+      "offset": [0.0, 1.02, 0.02]
     },
     {
       "id": "hair_bald",
